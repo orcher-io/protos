@@ -61,6 +61,20 @@ service ExecutionService {
   // One task's heartbeat being refused does not refuse the others.
   rpc RecordTaskHeartbeats(RecordTaskHeartbeatsRequest) returns (RecordTaskHeartbeatsResponse);
 
+  // CheckpointWorkflowExecution tells the server that workflow activations
+  // this service holds are still running, and renews the claim of each, so an
+  // activation that runs longer than its claim term is not handed to another
+  // poll while it runs. A service holding an activation sends it about every
+  // third of the activation's claim_term (see PollWorkflowExecutionResponse),
+  // for all the activations it holds in one call, and the server answers each.
+  // One activation's checkpoint being refused does not refuse the others.
+  //
+  // A renewal never applies the activation: its completion is still the only
+  // thing that does. A service that stops sending checkpoints, because it
+  // died or lost the server, loses each claim when its term runs out, as it
+  // would have without them.
+  rpc CheckpointWorkflowExecution(CheckpointWorkflowExecutionRequest) returns (CheckpointWorkflowExecutionResponse);
+
   // RespondQueryTask responds to a workflow query.
   rpc RespondQueryTask(RespondQueryTaskRequest) returns (RespondQueryTaskResponse);
 
@@ -230,6 +244,16 @@ message PollWorkflowExecutionResponse {
   // the engine's own id for the run, to send back in completions. Empty from
   // an engine that does not report it.
   string client_workflow_id = 19;
+
+  // How long the claim on this activation lasts unless renewed: the run's
+  // task timeout, or the server's default claim term when the run set none.
+  // A service that runs the activation for longer than this keeps it by
+  // sending CheckpointWorkflowExecution, about every third of it; once the
+  // term runs out unrenewed, the server may hand the activation to another
+  // poll and discard this one's completion. Unset or zero, from an engine
+  // that does not renew claims: the service sends no checkpoints, and the
+  // claim lasts whatever term that engine gives it.
+  google.protobuf.Duration claim_term = 20;
 }
 
 // CompleteWorkflowExecutionRequest completes a workflow execution step.
@@ -590,6 +614,81 @@ message TaskHeartbeatAnswer {
 
   // Why it was refused; empty when it was recorded.
   string refused_message = 4;
+}
+
+// CheckpointWorkflowExecutionRequest reports the workflow activations a
+// service is still running.
+message CheckpointWorkflowExecutionRequest {
+  // Namespace of the activations.
+  string namespace = 1;
+
+  // Identity of the service, as it sends it on its polls and completions.
+  string identity = 2;
+
+  // The process holding the activations, as it sends worker_instance_id on
+  // its polls. The server counts each accepted checkpoint as a sign that this
+  // process is alive, as it counts an open poll.
+  string worker_instance_id = 3;
+
+  // One checkpoint per activation held.
+  repeated ActivationCheckpoint checkpoints = 4;
+}
+
+// ActivationCheckpoint is one held activation in
+// CheckpointWorkflowExecutionRequest.
+message ActivationCheckpoint {
+  // Workflow execution identifiers, as the poll response carried them.
+  string workflow_id = 1;
+  string execution_id = 2;
+
+  // The stream_entry_id the poll response carried for this activation, sent
+  // back unchanged. Required: it names the activation, so a checkpoint from
+  // an activation that has since been superseded renews nothing.
+  string stream_entry_id = 3;
+
+  // Reserved for results the activation has produced so far, to be recorded
+  // before it ends. Must be empty: the server refuses a checkpoint that
+  // carries commands with INVALID_ARGUMENT and does not renew its claim.
+  repeated Command commands = 4;
+}
+
+// CheckpointWorkflowExecutionResponse answers each checkpoint of the request.
+message CheckpointWorkflowExecutionResponse {
+  // One answer per checkpoint, in the order the request sent them.
+  repeated ActivationCheckpointAnswer answers = 1;
+}
+
+// ActivationCheckpointAnswer says what became of one activation's checkpoint.
+message ActivationCheckpointAnswer {
+  // The identifiers and stream_entry_id the checkpoint carried.
+  string workflow_id = 1;
+  string execution_id = 2;
+  string stream_entry_id = 3;
+
+  // When the renewed claim runs out unless renewed again. Set only for a
+  // checkpoint that was accepted.
+  google.protobuf.Timestamp claim_expires_at = 4;
+
+  // Cancellation of the run has been requested. The activation that carries
+  // the request is a later one; the service needs to do nothing but finish
+  // this one. Set only for a checkpoint that was accepted.
+  bool cancel_requested = 5;
+
+  // 0 (OK) when the claim was renewed. Otherwise a gRPC status code:
+  // - NOT_FOUND: no run the caller may act on has these identifiers.
+  // - FAILED_PRECONDITION: the activation is no longer this service's to
+  //   complete. It was completed or released, or its claim ran out and it was
+  //   handed to another poll; the server will discard its completion.
+  // - DEADLINE_EXCEEDED: the activation has run longer than the server lets
+  //   one activation run. Its claim is not renewed and runs out at the end of
+  //   its current term.
+  // - INVALID_ARGUMENT: the checkpoint was malformed, for example it carried
+  //   no stream_entry_id, or carried commands.
+  // - UNAVAILABLE: it could not be recorded now and may be sent again.
+  int32 refused_code = 6;
+
+  // Why it was refused; empty when the claim was renewed.
+  string refused_message = 7;
 }
 
 // RespondQueryTaskRequest responds to a workflow query.
