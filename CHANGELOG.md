@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.17.0](https://github.com/orcher-io/protos/compare/v0.16.0...v0.17.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* ExecutionService gains a method, which every server implementation must provide.
+
+### Features
+
+* let a worker renew the claim on an activation it is still running ([#54](https://github.com/orcher-io/protos/issues/54)) ([31b3391](https://github.com/orcher-io/protos/commit/31b33912916f13cb5f55e8ea6ed899f8eb2d5e01))
+
 ## [0.16.0](https://github.com/orcher-io/protos/compare/v0.15.0...v0.16.0) (2026-11-16)
 
 
