@@ -43,5 +43,9 @@ cargo fmt --check
 ## Pull requests
 
 Keep each pull request to one change, and describe what it adds and why.
+Agent attribution is not accepted: a commit or pull request description that
+credits a coding agent, through a co-author trailer, an agent's bot account as
+author or committer, or a "Generated with" footer, fails the
+`agent-attribution` check.
 By contributing, you agree that your contributions are licensed under the
 Apache License, Version 2.0 (see [LICENSE](LICENSE)).
