@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/orcher-io/protos/compare/v0.17.0...v0.18.0) (2026-12-16)
+
+
+### Features
+
+* name the operation making an actor state write ([#60](https://github.com/orcher-io/protos/issues/60)) ([f93f5bc](https://github.com/orcher-io/protos/commit/f93f5bc414a18ed9aa7e36eb453417188b366819))
+
 ## [0.17.0](https://github.com/orcher-io/protos/compare/v0.16.0...v0.17.0) (2026-12-07)
 
 
