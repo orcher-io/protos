@@ -202,6 +202,16 @@ message SetStateRequest {
   // the stored value still has this version. Empty or "0" writes
   // unconditionally.
   string expected_version = 6;
+
+  // Optional: the operation_id of the actor operation making the write, as
+  // handed out by PollActorOperation. When set, the write is accepted only
+  // from an operation the server is running on this actor instance: one it
+  // did not admit (for example, one admitted by an engine that no longer
+  // owns the instance) is refused with ABORTED, and a shared operation's
+  // write with FAILED_PRECONDITION. Empty for a write made outside an
+  // operation, which is refused only while shared operations are running on
+  // the instance.
+  string operation_id = 7;
 }
 
 // SetStateResponse reports the result of the write.
@@ -229,6 +239,16 @@ message DeleteStateRequest {
 
   // Execution ID, for tracing.
   string execution_id = 4;
+
+  // Optional: the operation_id of the actor operation making the write, as
+  // handed out by PollActorOperation. When set, the write is accepted only
+  // from an operation the server is running on this actor instance: one it
+  // did not admit (for example, one admitted by an engine that no longer
+  // owns the instance) is refused with ABORTED, and a shared operation's
+  // write with FAILED_PRECONDITION. Empty for a write made outside an
+  // operation, which is refused only while shared operations are running on
+  // the instance.
+  string operation_id = 5;
 }
 
 // DeleteStateResponse reports the result of the delete.
