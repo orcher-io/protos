@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/orcher-io/protos/compare/v0.18.0...v0.19.0) (2026-12-18)
+
+
+### Features
+
+* let a checkpoint carry the step results an activation has finished ([#62](https://github.com/orcher-io/protos/issues/62)) ([02429c2](https://github.com/orcher-io/protos/commit/02429c28d3c679bc93b56ccdb56385bd36c17ee8))
+
 ## [0.18.0](https://github.com/orcher-io/protos/compare/v0.17.0...v0.18.0) (2026-12-16)
 
 
