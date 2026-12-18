@@ -254,6 +254,14 @@ message PollWorkflowExecutionResponse {
   // that does not renew claims: the service sends no checkpoints, and the
   // claim lasts whatever term that engine gives it.
   google.protobuf.Duration claim_term = 20;
+
+  // The server records the step results a CheckpointWorkflowExecution
+  // carries for this activation (ActivationCheckpoint.commands), so a service
+  // may send each inline step's result as soon as the step finishes, and a
+  // crash later in the activation does not run the step again. False, from an
+  // engine that refuses them: the service sends results only with its
+  // completion, and its checkpoints carry no commands.
+  bool checkpoint_commands_accepted = 21;
 }
 
 // CompleteWorkflowExecutionRequest completes a workflow execution step.
@@ -646,9 +654,15 @@ message ActivationCheckpoint {
   // an activation that has since been superseded renews nothing.
   string stream_entry_id = 3;
 
-  // Reserved for results the activation has produced so far, to be recorded
-  // before it ends. Must be empty: the server refuses a checkpoint that
-  // carries commands with INVALID_ARGUMENT and does not renew its claim.
+  // Results the activation has produced so far, recorded before it ends:
+  // RecordStepResult commands only, each for a step the activation has
+  // finished, in the order the workflow's code issued them. Send them only
+  // for an activation whose poll response set checkpoint_commands_accepted.
+  // The server records them once the claim is renewed, and only then; a step
+  // already recorded keeps its first result, so the completion may carry the
+  // same commands again. A server that does not accept them, or a command of
+  // another type, refuses the checkpoint with INVALID_ARGUMENT and does not
+  // renew its claim.
   repeated Command commands = 4;
 }
 
