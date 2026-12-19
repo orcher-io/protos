@@ -723,6 +723,11 @@ message ScheduleTaskCommandAttributes {
   google.protobuf.Duration heartbeat_timeout = 7;
   RetryPolicy retry_policy = 8;
   map<string, bytes> headers = 9;
+
+  // Dispatch priority among the queue's waiting tasks; higher first. 0, the
+  // default, is the lowest. An engine that does not order by priority
+  // ignores it.
+  uint32 priority = 10;
 }
 
 // StartTimerCommandAttributes for starting a timer.

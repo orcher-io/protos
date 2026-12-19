@@ -488,6 +488,11 @@ message PollTaskExecutionResponse {
   // PollWorkflowExecutionResponse.client_workflow_id. Empty from an engine
   // that does not report it.
   string client_workflow_id = 16;
+
+  // The task's dispatch priority, as scheduled; higher first. A worker may
+  // start higher-priority work first among what it has claimed. 0 from an
+  // engine that does not report it.
+  uint32 priority = 17;
 }
 
 // CompleteTaskExecutionRequest reports successful task completion.
