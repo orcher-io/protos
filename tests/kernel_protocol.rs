@@ -262,7 +262,7 @@ fn a_continuation_round_trips() {
     };
     let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded, activation);
-    assert_eq!(kernel::FailureCode::RunNotHeld as i32, 8);
+    assert_eq!(kernel::ProtocolErrorKind::RunNotHeld as i32, 4);
     let granted = kernel::Capabilities {
         max_live_runs: 1000,
         ..Default::default()

@@ -182,11 +182,6 @@ enum FailureCode {
   // A command was malformed or not allowed.
   FAILURE_CODE_INVALID_COMMAND = 7;
 
-  // On a protocol error answering a continuation: the SDK does not hold the
-  // run where the continuation says (evicted, restarted, or its count of the
-  // resolutions consumed differs from `resumes_after`). The kernel answers it
-  // with a full activation of the run; it is never the run's failure.
-  FAILURE_CODE_RUN_NOT_HELD = 8;
 }
 
 // RetryPolicy is how a failed task or child run is retried. Unset fields take
@@ -258,7 +253,7 @@ message RunActivation {
 
   // On a continuation, the `sequence` of the last resolution the SDK is
   // expected to have consumed. An SDK whose own count differs answers
-  // `FAILURE_CODE_RUN_NOT_HELD` rather than continue.
+  // `PROTOCOL_ERROR_KIND_RUN_NOT_HELD` rather than continue.
   uint64 resumes_after = 8;
 }
 
@@ -785,6 +780,13 @@ enum ProtocolErrorKind {
 
   // A protocol version the SDK does not implement.
   PROTOCOL_ERROR_KIND_UNSUPPORTED_VERSION = 3;
+
+  // Answering a continuation: the SDK does not hold the run where the
+  // continuation says (evicted, restarted, or its count of the resolutions
+  // consumed differs from `resumes_after`). The kernel answers it with a full
+  // activation of the run at once; it is never the run's failure, and the
+  // engine does not see it.
+  PROTOCOL_ERROR_KIND_RUN_NOT_HELD = 4;
 }
 
 // ============================================================================
