@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/orcher-io/protos/compare/v0.19.0...v0.20.0) (2026-12-19)
+
+
+### Features
+
+* carry a task's priority from its schedule command to its poll ([#64](https://github.com/orcher-io/protos/issues/64)) ([425a3d3](https://github.com/orcher-io/protos/commit/425a3d3afe6e80a4ee15ea7820c08871a476dab8))
+
 ## [0.19.0](https://github.com/orcher-io/protos/compare/v0.18.0...v0.19.0) (2026-12-18)
 
 
