@@ -221,6 +221,18 @@ message RunActivation {
 
   // Queries to answer after the handler has run on `resolutions`.
   repeated QueryAsked queries = 4;
+
+  // Every patch id the run's history holds a marker for: `patched` answers
+  // true for these. Sent in full on every activation.
+  repeated string recorded_patches = 5;
+
+  // Every step the run's history records, settled or still open, by the key
+  // the run's outcomes name it by (`Resolution.step_id`): a task's or a
+  // timer's step id, a child's workflow id. Sent in full on every
+  // activation. A `patched` call made while the code has not yet issued
+  // every one of these is inside recorded history, and answers false unless
+  // the patch is in `recorded_patches`.
+  repeated string recorded_steps = 6;
 }
 
 // Resolution is one outcome the run observes, at one point in its history.
@@ -492,6 +504,7 @@ message Command {
     EndCancelled end_cancelled = 20;
     RestartFresh restart_fresh = 21;
     UpsertLabels upsert_labels = 22;
+    Patch patch = 23;
   }
 }
 
@@ -671,6 +684,22 @@ message RestartFresh {
   // How the new run is retried. Unset: it keeps the retry policy of the run
   // it replaces.
   RetryPolicy retry_policy = 5;
+}
+
+// Patch is the answer the code got from `patched(patch_id)`, where it asked.
+// It is not a step: it takes no step id and no number of the call
+// sequence, so its `seq` is the next step's number, and adding or removing a
+// `patched` call never shifts a later step's id. The kernel checks the
+// answer against `RunActivation.recorded_patches` and `recorded_steps`, and
+// sends a new marker to the engine for an unsatisfied Patch that was taken.
+// A satisfied Patch (answered from history, or answered false) records
+// nothing. Each id is answered once per activation; asking again repeats it.
+message Patch {
+  // The patch's id, unique per workflow type.
+  string patch_id = 1;
+
+  // What `patched` returned: true for the new code path.
+  bool taken = 2;
 }
 
 // UpsertLabels sets labels on the run for search. Compared on its kind only.

@@ -280,6 +280,9 @@ enum EntryType {
   // Update entries (synchronous workflow mutations).
   ENTRY_TYPE_UPDATE_ACCEPTED = 90;
   ENTRY_TYPE_UPDATE_COMPLETED = 91;
+
+  // Patch markers.
+  ENTRY_TYPE_PATCH_RECORDED = 100;
 }
 
 // WorkflowExecutionStartedEventAttributes records how a workflow execution was started.
@@ -505,6 +508,13 @@ message UpdateCompletedEventAttributes {
   Failure failure = 4;         // Failure details (if failed/rejected)
 }
 
+// PatchRecordedEventAttributes records that the run reached a `patched`
+// call on code that has the patch, so the call answers true on every replay.
+// Not a step: it moves no step's position.
+message PatchRecordedEventAttributes {
+  string patch_id = 1;
+}
+
 // ============================================================================
 // Child Workflow Execution Event Attributes
 // ============================================================================
@@ -685,6 +695,8 @@ message JournalEntry {
 
     UpdateAcceptedEventAttributes update_accepted = 90;
     UpdateCompletedEventAttributes update_completed = 91;
+
+    PatchRecordedEventAttributes patch_recorded = 100;
   }
 }
 
@@ -710,6 +722,7 @@ enum CommandType {
   COMMAND_TYPE_QUERY_CHILD_WORKFLOW = 13;
   COMMAND_TYPE_RECORD_STEP_RESULT = 14;
   COMMAND_TYPE_UPSERT_LABELS = 15;
+  COMMAND_TYPE_RECORD_PATCH = 16;
 }
 
 // ScheduleTaskCommandAttributes for scheduling a task.
@@ -860,6 +873,14 @@ message RecordStepResultCommandAttributes {
   int32 execution_attempt = 5; // Attempt number for this step
 }
 
+// RecordPatchCommandAttributes records a patch marker: the run took the new
+// path of `patched(patch_id)`. The engine journals it as a PATCH_RECORDED
+// entry, in the same completion as the activation's other commands, and
+// indexes the run under the label `orcher.patch.<patch_id>`.
+message RecordPatchCommandAttributes {
+  string patch_id = 1;
+}
+
 // UpsertLabelsCommandAttributes for updating labels on a running workflow.
 message UpsertLabelsCommandAttributes {
   map<string, string> labels = 1;
@@ -888,6 +909,7 @@ message Command {
     QueryChildWorkflowCommandAttributes query_child_workflow = 22;
     RecordStepResultCommandAttributes record_step_result = 23;
     UpsertLabelsCommandAttributes upsert_labels = 24;
+    RecordPatchCommandAttributes record_patch = 25;
   }
 }
 
