@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/orcher-io/protos/compare/v0.21.0...v0.22.0) (2026-12-19)
+
+
+### Features
+
+* patch markers: a Patch command, the run's recorded patches and steps, and a journal entry ([#68](https://github.com/orcher-io/protos/issues/68)) ([361dbf4](https://github.com/orcher-io/protos/commit/361dbf490b9c8248838031968d6413ca7fe385d7))
+
 ## [0.21.0](https://github.com/orcher-io/protos/compare/v0.20.0...v0.21.0) (2026-12-19)
 
 
