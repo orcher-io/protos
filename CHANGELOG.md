@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/orcher-io/protos/compare/v0.23.0...v0.24.0) (2026-12-19)
+
+
+### Features
+
+* verify activations and replay verdicts for release checks ([#72](https://github.com/orcher-io/protos/issues/72)) ([059e9d8](https://github.com/orcher-io/protos/commit/059e9d869769af231b679f0438cf9c1ee5956468))
+
 ## [0.23.0](https://github.com/orcher-io/protos/compare/v0.22.0...v0.23.0) (2026-12-19)
 
 
