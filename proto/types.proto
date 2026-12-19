@@ -967,8 +967,9 @@ message ReplayClean {
 // ReplayDiverged is the first call where the code disagrees with history,
 // as the kernel reports a determinism violation.
 message ReplayDiverged {
-  // What the disagreement is about, for example "command_mismatch" or
-  // "missing_command".
+  // What differs, as the kernel names it: for example "task type", "timer
+  // duration", "order of steps" or "steps reached"; "non-determinism" when
+  // the SDK reported the disagreement itself.
   string kind = 1;
 
   // The step the disagreement is at, when it is at one.
