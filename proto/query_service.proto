@@ -4,6 +4,7 @@ package orcher.v1;
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
+import "execution_service.proto";
 import "types.proto";
 
 // QueryService is the API for listing, searching and inspecting workflow
@@ -36,6 +37,12 @@ service QueryService {
 
   // GetWorkflowExecutionStats returns statistics about workflow executions.
   rpc GetWorkflowExecutionStats(GetWorkflowExecutionStatsRequest) returns (GetWorkflowExecutionStatsResponse);
+
+  // GetReplayActivation returns the activation a worker would be sent for a
+  // run, with its whole journal, so that the run can be replayed against
+  // workflow code without an engine. It is read-only: it claims nothing,
+  // and the run keeps going as if it had not been called.
+  rpc GetReplayActivation(GetReplayActivationRequest) returns (GetReplayActivationResponse);
 }
 
 // ListWorkflowsRequest lists workflow executions.
@@ -501,4 +508,26 @@ enum SearchWorkflowsSortOrder {
   SEARCH_WORKFLOWS_SORT_ORDER_UNSPECIFIED = 0;
   SEARCH_WORKFLOWS_SORT_ORDER_ASC = 1;
   SEARCH_WORKFLOWS_SORT_ORDER_DESC = 2;
+}
+
+// GetReplayActivationRequest names the run to replay.
+message GetReplayActivationRequest {
+  // Namespace.
+  string namespace = 1;
+
+  // Workflow ID.
+  string workflow_id = 2;
+
+  // Optional: Specific execution ID. If omitted, the current execution is used.
+  string execution_id = 3;
+}
+
+// GetReplayActivationResponse carries the run's activation.
+message GetReplayActivationResponse {
+  // The activation, as a poll would carry it, with these differences: the
+  // journal is always whole (history_after_entry_id is 0), it carries no
+  // queries or updates, and it names no claim (stream_entry_id is empty and
+  // claim_term unset), so it cannot be completed. Encoded as it is, it is a
+  // recorded activation that the kernel's replay tools take.
+  PollWorkflowExecutionResponse activation = 1;
 }
