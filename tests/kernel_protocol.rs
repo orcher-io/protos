@@ -35,6 +35,8 @@ fn an_activation_and_its_result_round_trip() {
         queries: vec![],
         recorded_patches: vec![],
         recorded_steps: vec![],
+        continues: false,
+        resumes_after: 0,
     };
     let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded, activation);
@@ -247,4 +249,26 @@ fn a_patch_marker_is_an_engine_command_and_a_journal_entry() {
     };
     let decoded = engine::JournalEntry::decode(entry.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded, entry);
+}
+
+/// A continuation of a live run carries its flag and the sequence it resumes
+/// after, and a refusal to continue is a failure code of its own.
+#[test]
+fn a_continuation_round_trips() {
+    let activation = kernel::RunActivation {
+        continues: true,
+        resumes_after: 41,
+        ..Default::default()
+    };
+    let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded, activation);
+    assert_eq!(kernel::ProtocolErrorKind::RunNotHeld as i32, 4);
+    let granted = kernel::Capabilities {
+        max_live_runs: 1000,
+        ..Default::default()
+    };
+    assert_eq!(
+        kernel::Capabilities::decode(granted.encode_to_vec().as_slice()).unwrap(),
+        granted
+    );
 }
