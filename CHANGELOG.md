@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/orcher-io/protos/compare/v0.22.0...v0.23.0) (2026-12-19)
+
+
+### Features
+
+* continuations for runs an SDK keeps live between activations ([#70](https://github.com/orcher-io/protos/issues/70)) ([b1b24af](https://github.com/orcher-io/protos/commit/b1b24aff21e596eb368ddd04e1052906f0306865))
+
 ## [0.22.0](https://github.com/orcher-io/protos/compare/v0.21.0...v0.22.0) (2026-12-19)
 
 
