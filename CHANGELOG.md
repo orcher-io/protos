@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/orcher-io/protos/compare/v0.20.0...v0.21.0) (2026-12-19)
+
+
+### Features
+
+* add a read-only query for a run's replay activation ([#66](https://github.com/orcher-io/protos/issues/66)) ([2c8a9a3](https://github.com/orcher-io/protos/commit/2c8a9a300c2665a6cc2b967514a2f9fdefa4653a))
+
 ## [0.20.0](https://github.com/orcher-io/protos/compare/v0.19.0...v0.20.0) (2026-12-19)
 
 
