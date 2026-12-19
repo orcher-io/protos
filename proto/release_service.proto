@@ -14,6 +14,8 @@ import "types.proto";
 // release's workers to replay each open run bound to another release, without
 // running anything, and keeps one verdict per run. Promoting a release makes it
 // the queue's current release.
+//
+// A request with no namespace means the `default` namespace.
 service ReleaseService {
   // GetCurrentRelease returns the release new runs on a task queue bind to.
   rpc GetCurrentRelease(GetCurrentReleaseRequest) returns (GetCurrentReleaseResponse);
