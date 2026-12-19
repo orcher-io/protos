@@ -12,6 +12,7 @@
 //! - **ActorService**: actors, stateful objects addressed by type and key
 //! - **WorkerService**: worker registration, heartbeats and deregistration
 //! - **NamespaceService**: namespace management
+//! - **ReleaseService**: which release takes new work, and release checks
 //!
 //! The kernel protocol, the exchange between the kernel (sdk-core) and a
 //! language SDK, is in [`kernel::v1`]; the host protocol, for the tasks and

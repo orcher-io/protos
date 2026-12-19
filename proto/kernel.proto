@@ -71,6 +71,10 @@ message Capabilities {
   // continuations (`RunActivation.continues`). 0: it holds none, and every
   // activation is a full one.
   uint32 max_live_runs = 3;
+
+  // The SDK runs verify activations (`RunActivation.mode`): it runs nothing
+  // the history does not answer. Only then is the worker sent any.
+  bool verify_activations = 4;
 }
 
 // HelloAccepted is the kernel's answer to WorkerHello.
@@ -255,6 +259,25 @@ message RunActivation {
   // expected to have consumed. An SDK whose own count differs answers
   // `PROTOCOL_ERROR_KIND_RUN_NOT_HELD` rather than continue.
   uint64 resumes_after = 8;
+
+  // What the activation is for. Unset: an ordinary activation.
+  ActivationMode mode = 9;
+}
+
+// ActivationMode is what an activation is for.
+enum ActivationMode {
+  // An ordinary activation: the answer's commands are applied to the run.
+  ACTIVATION_MODE_NORMAL = 0;
+
+  // A verify activation, for a release check: the code is replayed against
+  // the run's whole history, and nothing it answers is applied. The SDK runs
+  // nothing the history does not answer: a closure (`execute`) with no
+  // recorded value is not run, and the code waits there as for any call with
+  // no outcome yet. The kernel judges the answer against the history and
+  // reports a verdict to the engine. Always a full activation, never a
+  // continuation, and the SDK keeps nothing of the run after answering it.
+  // Sent only to an SDK granted `Capabilities.verify_activations`.
+  ACTIVATION_MODE_VERIFY = 1;
 }
 
 // Resolution is one outcome the run observes, at one point in its history.

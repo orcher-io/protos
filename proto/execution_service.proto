@@ -108,6 +108,19 @@ service ExecutionService {
   // service that sends worker_instance_id, here and on its polls, is not
   // refused work at all by a process that reuses its identity.
   rpc ShutdownWorker(ShutdownWorkerRequest) returns (ShutdownWorkerResponse);
+
+  // RecordReplayVerdict answers a verify activation: whether the polling
+  // worker's code replays the run's history, as its kernel judged it. The
+  // server stores the verdict against the run, the release the worker
+  // declared on its poll (version_id) and the journal length the activation
+  // carried, for the release check that asked for it. Nothing is applied to
+  // the run.
+  //
+  // Sending it again for the same token is acknowledged and changes nothing.
+  // A token the server no longer holds (its lease ran out and the run was
+  // handed to another poll, or the check was cancelled) is acknowledged and
+  // the verdict dropped.
+  rpc RecordReplayVerdict(RecordReplayVerdictRequest) returns (RecordReplayVerdictResponse);
 }
 
 // PollWorkflowExecutionRequest polls for workflow execution work.
@@ -162,6 +175,14 @@ message PollWorkflowExecutionRequest {
   // default and every worker from before it: every activation carries the
   // run's whole journal.
   bool history_cached = 11;
+
+  // This worker answers verify activations (see verify_token on the
+  // response) with RecordReplayVerdict: it replays the run's code against the
+  // history without running anything and sends the run nothing. Only a worker
+  // that declares a release (version_id) is sent them, and only for a release
+  // check of that release. False, the default and every worker from before
+  // it: it is sent no verify activations.
+  bool verify_activations = 12;
 }
 
 // PollWorkflowExecutionResponse contains workflow execution work.
@@ -262,6 +283,18 @@ message PollWorkflowExecutionResponse {
   // engine that refuses them: the service sends results only with its
   // completion, and its checkpoints carry no commands.
   bool checkpoint_commands_accepted = 21;
+
+  // Set: this is a verify activation, sent for a release check to a poll
+  // with verify_activations. The run's code is replayed against its history
+  // and nothing is applied to the run: the worker answers only with
+  // RecordReplayVerdict, naming this token, and never with
+  // CompleteWorkflowExecution, FailWorkflowExecution or
+  // ReleaseWorkflowExecution. The activation names no claim (stream_entry_id
+  // is empty and claim_term unset), so the run's own release keeps serving it
+  // meanwhile; its journal is always whole (history_after_entry_id is 0), and
+  // it carries no queries or updates. A worker that keeps runs live between
+  // activations never keeps one it verified. Empty: an ordinary activation.
+  string verify_token = 22;
 }
 
 // CompleteWorkflowExecutionRequest completes a workflow execution step.
@@ -756,6 +789,30 @@ message ReleaseWorkflowExecutionRequest {
 
 // ReleaseWorkflowExecutionResponse acknowledges the release.
 message ReleaseWorkflowExecutionResponse {
+  // Empty: a successful response is the acknowledgment.
+}
+
+// RecordReplayVerdictRequest answers a verify activation.
+message RecordReplayVerdictRequest {
+  // Namespace the worker polls.
+  string namespace = 1;
+
+  // Identity of the service, as it sent it on the poll.
+  string identity = 2;
+
+  // The verify_token the activation carried, unchanged.
+  string verify_token = 3;
+
+  // The run's identifiers, as the activation carried them.
+  string workflow_id = 4;
+  string execution_id = 5;
+
+  // What the replay found.
+  ReplayVerdict verdict = 6;
+}
+
+// RecordReplayVerdictResponse acknowledges the verdict.
+message RecordReplayVerdictResponse {
   // Empty: a successful response is the acknowledgment.
 }
 

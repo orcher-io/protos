@@ -934,3 +934,60 @@ enum StepIdScheme {
   // The TypeScript SDK's ids before the kernel assigned them. Frozen.
   STEP_ID_SCHEME_TYPESCRIPT_V0 = 4;
 }
+
+// ============================================================================
+// Release checks
+// ============================================================================
+
+// ReplayVerdict is what replaying a run's history on a release's code found:
+// whether that code can take the run over.
+message ReplayVerdict {
+  oneof outcome {
+    // The code replays the whole history.
+    ReplayClean replays = 1;
+
+    // The code disagrees with the history: the run cannot move to this
+    // release.
+    ReplayDiverged diverged = 2;
+
+    // The replay could not be judged: the code failed or could not be run
+    // inside the recorded history (for example, the release does not
+    // register the run's workflow type). The run cannot move on this verdict.
+    ReplayFailed failed = 3;
+  }
+}
+
+// ReplayClean is a replay that agrees with the whole history.
+message ReplayClean {
+  // The patch ids whose `patched` call answered false for this run: it moves
+  // and keeps their old branches.
+  repeated string old_branch_patches = 1;
+}
+
+// ReplayDiverged is the first call where the code disagrees with history,
+// as the kernel reports a determinism violation.
+message ReplayDiverged {
+  // What differs, as the kernel names it: for example "task type", "timer
+  // duration", "order of steps" or "steps reached"; "non-determinism" when
+  // the SDK reported the disagreement itself.
+  string kind = 1;
+
+  // The step the disagreement is at, when it is at one.
+  string step_id = 2;
+
+  // The journal entry the disagreement was found at; 0 when not known.
+  int64 entry_id = 3;
+
+  // Human-readable description.
+  string description = 4;
+
+  // What history recorded and what the code issued, where they apply.
+  string expected = 5;
+  string actual = 6;
+}
+
+// ReplayFailed is a replay that could not be judged.
+message ReplayFailed {
+  // Why, for a person to read.
+  string message = 1;
+}
