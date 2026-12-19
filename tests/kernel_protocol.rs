@@ -33,6 +33,8 @@ fn an_activation_and_its_result_round_trip() {
             })),
         }],
         queries: vec![],
+        recorded_patches: vec![],
+        recorded_steps: vec![],
     };
     let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded, activation);
@@ -189,4 +191,60 @@ fn a_legacy_command_carries_its_step_id() {
     };
     let decoded = kernel::Command::decode(command.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded, command);
+}
+
+/// A run's recorded patches and steps reach the SDK, and its answer to a
+/// `patched` call comes back as a command that is not a step.
+#[test]
+fn patch_markers_round_trip() {
+    let activation = kernel::RunActivation {
+        recorded_patches: vec!["charge-before-validate".into()],
+        recorded_steps: vec!["task-0".into(), "timer-1".into(), "order-7-child".into()],
+        ..Default::default()
+    };
+    let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded, activation);
+
+    let answer = kernel::Command {
+        seq: 2,
+        satisfied: false,
+        step_id: String::new(),
+        what: Some(kernel::command::What::Patch(kernel::Patch {
+            patch_id: "charge-before-validate".into(),
+            taken: true,
+        })),
+    };
+    let decoded = kernel::Command::decode(answer.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded, answer);
+}
+
+/// The engine is asked to record a marker as a command of its own, and
+/// journals it as an entry of its own.
+#[test]
+fn a_patch_marker_is_an_engine_command_and_a_journal_entry() {
+    use orcher_proto::orcher::v1 as engine;
+
+    let command = engine::Command {
+        command_type: engine::CommandType::RecordPatch as i32,
+        attributes: Some(engine::command::Attributes::RecordPatch(
+            engine::RecordPatchCommandAttributes {
+                patch_id: "charge-before-validate".into(),
+            },
+        )),
+    };
+    let decoded = engine::Command::decode(command.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded, command);
+
+    let entry = engine::JournalEntry {
+        entry_id: 7,
+        entry_type: engine::EntryType::PatchRecorded as i32,
+        attributes: Some(engine::journal_entry::Attributes::PatchRecorded(
+            engine::PatchRecordedEventAttributes {
+                patch_id: "charge-before-validate".into(),
+            },
+        )),
+        ..Default::default()
+    };
+    let decoded = engine::JournalEntry::decode(entry.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded, entry);
 }
