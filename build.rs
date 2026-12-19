@@ -9,6 +9,7 @@ const PROTOS: &[&str] = &[
     "proto/actor_service.proto",
     "proto/worker_service.proto",
     "proto/namespace_service.proto",
+    "proto/release_service.proto",
     "proto/kernel.proto",
     "proto/host.proto",
     "proto/client.proto",

@@ -1,0 +1,190 @@
+syntax = "proto3";
+
+package orcher.v1;
+
+import "google/protobuf/timestamp.proto";
+import "types.proto";
+
+// ReleaseService is the operator's side of workflow versioning: which release
+// of the worker code takes new work on a task queue, and whether a release can
+// take over the runs already open there.
+//
+// A worker declares the release it runs (its version id). A run binds to the
+// release that first activated it and stays there. A release check asks a
+// release's workers to replay each open run bound to another release, without
+// running anything, and keeps one verdict per run. Promoting a release makes it
+// the queue's current release.
+service ReleaseService {
+  // GetCurrentRelease returns the release new runs on a task queue bind to.
+  rpc GetCurrentRelease(GetCurrentReleaseRequest) returns (GetCurrentReleaseResponse);
+
+  // SetCurrentRelease points new runs on a task queue at a release, or clears
+  // the policy so any release may take new work. Runs already bound are not
+  // moved.
+  rpc SetCurrentRelease(SetCurrentReleaseRequest) returns (SetCurrentReleaseResponse);
+
+  // StartReleaseCheck begins a check of a release against a task queue's open
+  // runs that are bound to another release. Workers of the checked release,
+  // running an SDK that answers verify activations, judge them.
+  rpc StartReleaseCheck(StartReleaseCheckRequest) returns (StartReleaseCheckResponse);
+
+  // GetReleaseCheck returns the latest check of a release on a task queue.
+  rpc GetReleaseCheck(GetReleaseCheckRequest) returns (GetReleaseCheckResponse);
+}
+
+message GetCurrentReleaseRequest {
+  string namespace = 1;
+  string task_queue = 2;
+}
+
+message GetCurrentReleaseResponse {
+  // Empty when no release is current: any release may take new work.
+  string version_id = 1;
+}
+
+message SetCurrentReleaseRequest {
+  string namespace = 1;
+  string task_queue = 2;
+
+  // The release new runs bind to. Empty clears the policy.
+  string version_id = 3;
+}
+
+message SetCurrentReleaseResponse {
+  // The current release as stored: empty when none.
+  string version_id = 1;
+}
+
+message StartReleaseCheckRequest {
+  string namespace = 1;
+  string task_queue = 2;
+
+  // The release to check.
+  string version_id = 3;
+
+  // Check this many of the runs, picked at random. 0 checks them all.
+  uint32 sample = 4;
+}
+
+message StartReleaseCheckResponse {
+  // The check begun. It supersedes any earlier check of the same release on
+  // the same queue.
+  string check_id = 1;
+
+  // How many runs it covers.
+  uint32 runs = 2;
+}
+
+message GetReleaseCheckRequest {
+  string namespace = 1;
+  string task_queue = 2;
+  string version_id = 3;
+}
+
+message GetReleaseCheckResponse {
+  ReleaseCheck check = 1;
+}
+
+// A check of one release on one task queue, and what it found.
+message ReleaseCheck {
+  string check_id = 1;
+  string namespace = 2;
+  string task_queue = 3;
+  string version_id = 4;
+  google.protobuf.Timestamp created_at = 5;
+
+  // Every run is judged.
+  bool complete = 6;
+
+  // Complete, and no run diverged or failed: making the release current moves
+  // no run onto code that cannot replay it.
+  bool safe = 7;
+
+  ReleaseCheckCounts counts = 8;
+
+  // The runs that diverge, grouped by where and why, largest group first.
+  repeated DivergenceGroup divergences = 9;
+
+  // The patches the release answers false for some runs, most used first.
+  // Those runs take the old branch: keep it until they finish.
+  repeated OldBranchUse old_branches = 10;
+
+  // Every run the check covers.
+  repeated ReleaseCheckRun runs = 11;
+}
+
+// How many of a check's runs have each verdict.
+message ReleaseCheckCounts {
+  uint32 replays = 1;
+  uint32 diverged = 2;
+  uint32 failed = 3;
+  uint32 ended = 4;
+
+  // Not judged yet: no worker of the release has answered for them.
+  uint32 pending = 5;
+}
+
+// Runs of one workflow type that diverge at the same call, for the same
+// reason.
+message DivergenceGroup {
+  string workflow_type = 1;
+
+  // Where and why, as the first run of the group reported it.
+  ReplayDiverged divergence = 2;
+
+  // How many runs.
+  uint32 runs = 3;
+
+  // A few of them, to look at.
+  repeated string example_execution_ids = 4;
+}
+
+message OldBranchUse {
+  string patch_id = 1;
+  uint32 runs = 2;
+}
+
+// What a release check found for a run.
+enum ReleaseRunVerdict {
+  // No worker of the release has answered for it yet.
+  RELEASE_RUN_VERDICT_UNSPECIFIED = 0;
+
+  // The release's code replays the run's whole history.
+  RELEASE_RUN_VERDICT_REPLAYS = 1;
+
+  // The release's code disagrees with the run's history.
+  RELEASE_RUN_VERDICT_DIVERGED = 2;
+
+  // The replay could not be judged.
+  RELEASE_RUN_VERDICT_FAILED = 3;
+
+  // The run finished before it was checked: there is nothing to move.
+  RELEASE_RUN_VERDICT_ENDED = 4;
+}
+
+// One run a check covers.
+message ReleaseCheckRun {
+  string execution_id = 1;
+  string workflow_id = 2;
+  string workflow_type = 3;
+
+  // The release the run was bound to when the check began.
+  string bound_version_id = 4;
+
+  ReleaseRunVerdict verdict = 5;
+
+  // For replays: the patches whose `patched` call answered false.
+  repeated string old_branch_patches = 6;
+
+  // For diverged: where and why.
+  ReplayDiverged divergence = 7;
+
+  // For failed: why, for a person to read.
+  string failure = 8;
+
+  // The last journal entry the replay covered: the verdict holds for the
+  // run's history up to it. 0 when not judged.
+  int64 checked_entry_id = 9;
+
+  google.protobuf.Timestamp judged_at = 10;
+}
