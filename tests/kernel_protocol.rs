@@ -37,6 +37,7 @@ fn an_activation_and_its_result_round_trip() {
         recorded_steps: vec![],
         continues: false,
         resumes_after: 0,
+        mode: kernel::ActivationMode::Normal as i32,
     };
     let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded, activation);
@@ -270,5 +271,59 @@ fn a_continuation_round_trips() {
     assert_eq!(
         kernel::Capabilities::decode(granted.encode_to_vec().as_slice()).unwrap(),
         granted
+    );
+}
+
+/// A verify activation is marked by its mode, sent only to an SDK granted the
+/// capability, and its verdict reaches the engine on its own call.
+#[test]
+fn a_verify_activation_and_its_verdict_round_trip() {
+    use orcher_proto::orcher::v1 as engine;
+
+    let activation = kernel::RunActivation {
+        mode: kernel::ActivationMode::Verify as i32,
+        ..Default::default()
+    };
+    let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.mode(), kernel::ActivationMode::Verify);
+    let granted = kernel::Capabilities {
+        verify_activations: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        kernel::Capabilities::decode(granted.encode_to_vec().as_slice()).unwrap(),
+        granted
+    );
+
+    let answer = engine::RecordReplayVerdictRequest {
+        namespace: "default".into(),
+        identity: "worker-b".into(),
+        verify_token: "check-1/run-1".into(),
+        workflow_id: "wf-1".into(),
+        execution_id: "run-1".into(),
+        verdict: Some(engine::ReplayVerdict {
+            outcome: Some(engine::replay_verdict::Outcome::Diverged(
+                engine::ReplayDiverged {
+                    kind: "command_mismatch".into(),
+                    step_id: "task-2".into(),
+                    entry_id: 7,
+                    description: "task_type differs".into(),
+                    expected: "charge".into(),
+                    actual: "validate".into(),
+                },
+            )),
+        }),
+    };
+    let decoded =
+        engine::RecordReplayVerdictRequest::decode(answer.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded, answer);
+    let poll = engine::PollWorkflowExecutionRequest {
+        verify_activations: true,
+        version_id: "release-b".into(),
+        ..Default::default()
+    };
+    assert_eq!(
+        engine::PollWorkflowExecutionRequest::decode(poll.encode_to_vec().as_slice()).unwrap(),
+        poll
     );
 }
