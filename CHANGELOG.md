@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/orcher-io/protos/compare/v0.24.0...v0.25.0) (2026-12-20)
+
+
+### Features
+
+* let a service offer task slots for eager tasks on a workflow completion ([#74](https://github.com/orcher-io/protos/issues/74)) ([2bb3211](https://github.com/orcher-io/protos/commit/2bb32119b379df0a6fc8ff91c15f63c1ae17e811))
+
 ## [0.24.0](https://github.com/orcher-io/protos/compare/v0.23.0...v0.24.0) (2026-12-19)
 
 
