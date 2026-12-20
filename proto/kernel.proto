@@ -656,6 +656,12 @@ message StartChild {
 
   // Dispatch priority; higher first. 0: the parent's.
   uint32 priority = 10;
+
+  // The key the child's work is shared out by. Empty: the parent's.
+  string fairness_key = 11;
+
+  // The key's weight, above 0 and at most 1000. 0: the parent's.
+  float fairness_weight = 12;
 }
 
 // OrphanPolicy is what happens to a child run when its parent ends first.
