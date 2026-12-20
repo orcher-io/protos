@@ -132,6 +132,14 @@ message StartWorkflowRequest {
   // default, is the lowest. An engine that does not order by priority
   // ignores it.
   uint32 priority = 17;
+  // Optional: The key this run's work is shared out by. While keys
+  // compete for the same workers, each gets turns in proportion to its
+  // weight, and a key's in-flight work and handout rate are capped, where
+  // the namespace sets caps. Empty: the run's organization. At most 255
+  // bytes. Its tasks and children take them unless they set their own.
+  string fairness_key = 18;
+  // Optional: The key's weight, above 0 and at most 1000. Unset (0): 1.
+  float fairness_weight = 19;
 }
 
 // ScheduleConfig configures periodic workflow execution with a cron expression.
@@ -257,6 +265,14 @@ message SendEventWithStartWorkflowRequest {
   // default, is the lowest. An engine that does not order by priority
   // ignores it.
   uint32 priority = 15;
+  // Optional: The key this run's work is shared out by. While keys
+  // compete for the same workers, each gets turns in proportion to its
+  // weight, and a key's in-flight work and handout rate are capped, where
+  // the namespace sets caps. Empty: the run's organization. At most 255
+  // bytes. Used only if this starts a run; its tasks and children take them unless they set their own.
+  string fairness_key = 16;
+  // Optional: The key's weight, above 0 and at most 1000. Unset (0): 1.
+  float fairness_weight = 17;
 }
 
 // SendEventWithStartWorkflowResponse contains workflow identifiers.

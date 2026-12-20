@@ -213,6 +213,12 @@ message StartWorkflow {
   // Dispatch priority of the run, 0 (the lowest) to 100; higher first. Its
   // tasks and children take it unless they set their own.
   uint32 priority = 11;
+  // The key the run's work is shared out by among keys competing for the
+  // same workers. Empty: the run's organization. Its tasks and children
+  // take it unless they set their own.
+  string fairness_key = 12;
+  // The key's weight, above 0 and at most 1000. Unset (0): 1.
+  float fairness_weight = 13;
 }
 
 // Started names the run a start began.
