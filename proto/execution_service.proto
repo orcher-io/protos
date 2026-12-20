@@ -342,6 +342,13 @@ message CompleteWorkflowExecutionRequest {
   // worker is below version 1, it did not hand the request to the workflow:
   // the engine then ignores the commands and ends the run as cancelled.
   uint32 protocol_version = 13;
+
+  // How many of the tasks this step schedules the service can start at once,
+  // from its free task slots: the server hands back at most this many in
+  // eager_tasks, of those on the queue the run's activation came from, and
+  // leaves the rest to polls. 0 (unset), from every service before this
+  // field: none are handed back.
+  uint32 eager_task_slots = 14;
 }
 
 // CompleteWorkflowExecutionResponse acknowledges completion and may hand back
