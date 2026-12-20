@@ -792,6 +792,17 @@ message ReleaseWorkflowExecutionRequest {
   // any other, and the next activation of the run, to whichever poll, carries
   // the whole journal.
   bool history_missing = 6;
+
+  // Set when the worker hands the step back because its code does not replay
+  // the run's history: where the code first disagrees with it. The engine
+  // records it on the run (ActivationRefusal) until an activation of the run
+  // is applied.
+  ReplayDiverged refused = 7;
+
+  // With refused: the release this worker declared on its polls
+  // (PollWorkflowExecutionRequest.version_id), shown with the refusal; empty
+  // when it declared none.
+  string version_id = 8;
 }
 
 // ReleaseWorkflowExecutionResponse acknowledges the release.

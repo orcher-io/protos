@@ -398,6 +398,10 @@ message GetWorkflowStatusResponse {
     bytes result = 5;
     string error = 6;
   }
+
+  // Set while workers refuse the run's activations because their code does
+  // not replay its history: the run is blocked, not idle.
+  ActivationRefusal refusal = 7;
 }
 
 // GetWorkflowResultRequest waits for workflow completion and returns result.
