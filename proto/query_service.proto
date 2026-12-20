@@ -450,6 +450,10 @@ message WorkflowExecutionInfo {
 
   // Number of state transitions.
   int64 state_transition_count = 18;
+
+  // Set while workers refuse the run's activations because their code does
+  // not replay its history: the run is blocked, not idle.
+  ActivationRefusal refusal = 19;
 }
 
 // ParentExecutionInfo identifies the parent of a child workflow.

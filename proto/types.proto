@@ -986,6 +986,31 @@ message ReplayDiverged {
   string actual = 6;
 }
 
+// ActivationRefusal is a run that workers will not move on: their code does
+// not replay its history, so each worker hands the activation back instead of
+// failing the run. The run stays open, offered again with backoff, until a
+// worker whose code replays the history takes it; the refusal is then
+// cleared. Without it such a run looks like an idle RUNNING one.
+message ActivationRefusal {
+  // Where the code first disagrees with the history, as the worker that last
+  // refused found it.
+  ReplayDiverged divergence = 1;
+
+  // Refusals since the run last moved.
+  uint32 attempts = 2;
+
+  // The first and the latest of those refusals.
+  google.protobuf.Timestamp first_refused_at = 3;
+  google.protobuf.Timestamp last_refused_at = 4;
+
+  // The worker that last refused, as it identifies itself when it polls.
+  string worker_identity = 5;
+
+  // The release that worker declared (its poll's version_id); empty when it
+  // declared none.
+  string version_id = 6;
+}
+
 // ReplayFailed is a replay that could not be judged.
 message ReplayFailed {
   // Why, for a person to read.
