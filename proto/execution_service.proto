@@ -202,6 +202,13 @@ message HeldRuns {
   // The runs' execution ids (PollWorkflowExecutionResponse.execution_id).
   // The server may ignore entries past the first 1000.
   repeated string execution_ids = 1;
+
+  // Also hand the poll a run not listed whose journal has at most this many
+  // entries: one the worker can still replay for about what a step of a run
+  // it holds costs, so a worker with free slots keeps them busy, and a new
+  // run starts at once instead of waiting for a place. A run listed is
+  // preferred, then the longest waiting. 0, the default: only runs listed.
+  uint32 or_journal_up_to = 2;
 }
 
 // PollWorkflowExecutionResponse contains workflow execution work.
