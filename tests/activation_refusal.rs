@@ -25,6 +25,7 @@ fn a_release_carries_what_the_code_disagrees_with() {
         namespace: "default".into(),
         identity: "worker-1".into(),
         refused: Some(divergence()),
+        version_id: "v3".into(),
         ..Default::default()
     };
     let decoded =
@@ -33,6 +34,7 @@ fn a_release_carries_what_the_code_disagrees_with() {
 
     let older = api::ReleaseWorkflowExecutionRequest {
         refused: None,
+        version_id: String::new(),
         ..release
     };
     let decoded =

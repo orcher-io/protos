@@ -798,6 +798,11 @@ message ReleaseWorkflowExecutionRequest {
   // records it on the run (ActivationRefusal) until an activation of the run
   // is applied.
   ReplayDiverged refused = 7;
+
+  // With refused: the release this worker declared on its polls
+  // (PollWorkflowExecutionRequest.version_id), shown with the refusal; empty
+  // when it declared none.
+  string version_id = 8;
 }
 
 // ReleaseWorkflowExecutionResponse acknowledges the release.
