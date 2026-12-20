@@ -91,6 +91,10 @@ message ActorOperation {
 
   // Request metadata.
   map<string, string> metadata = 8;
+
+  // The dispatch priority its invoke asked for; higher first. Operations
+  // waiting for workers are handed out highest first.
+  uint32 priority = 9;
 }
 
 // ============================================================================
