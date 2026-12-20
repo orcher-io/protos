@@ -210,6 +210,9 @@ message StartWorkflow {
   // Unset: a failed run is not retried.
   RetryPolicy retry_policy = 9;
   IdReusePolicy id_reuse_policy = 10;
+  // Dispatch priority of the run, 0 (the lowest) to 100; higher first. Its
+  // tasks and children take it unless they set their own.
+  uint32 priority = 11;
 }
 
 // Started names the run a start began.
@@ -393,6 +396,8 @@ message InvokeActor {
   google.protobuf.Duration operation_timeout = 5;
   // Deduplicates retried invocations. Empty: none.
   string idempotency_key = 6;
+  // Dispatch priority among operations waiting for workers; higher first.
+  uint32 priority = 7;
 }
 
 // ============================================================================
