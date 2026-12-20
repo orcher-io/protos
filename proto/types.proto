@@ -737,8 +737,9 @@ message ScheduleTaskCommandAttributes {
   RetryPolicy retry_policy = 8;
   map<string, bytes> headers = 9;
 
-  // Dispatch priority among the queue's waiting tasks; higher first. 0, the
-  // default, is the lowest. An engine that does not order by priority
+  // Dispatch priority among the queue's waiting tasks; higher first. 0,
+  // unset, takes the workflow's own priority, which is 0, the lowest, for a
+  // run started without one. An engine that does not order by priority
   // ignores it.
   uint32 priority = 10;
 }
@@ -802,6 +803,10 @@ message StartChildWorkflowCommandAttributes {
   string namespace = 10;
   map<string, string> annotations = 11;
   map<string, string> labels = 12;
+
+  // Dispatch priority of the child run; higher first. 0, unset, inherits
+  // the parent's priority.
+  uint32 priority = 13;
 }
 
 // WorkflowIdReusePolicy decides whether a start may use a workflow_id that

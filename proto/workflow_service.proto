@@ -125,6 +125,13 @@ message StartWorkflowRequest {
   // Optional: What to do when workflow_id is already in use in this
   // namespace. Unset means ALLOW_DUPLICATE.
   WorkflowIdReusePolicy workflow_id_reuse_policy = 16;
+
+  // Optional: Dispatch priority of the run; higher first. Its activations
+  // are handed out ahead of lower-priority ones on the queue, and its tasks
+  // and child workflows inherit it unless they set their own. 0, the
+  // default, is the lowest. An engine that does not order by priority
+  // ignores it.
+  uint32 priority = 17;
 }
 
 // ScheduleConfig configures periodic workflow execution with a cron expression.
@@ -243,6 +250,13 @@ message SendEventWithStartWorkflowRequest {
 
   // Optional: Request ID that makes the call idempotent.
   string request_id = 14;
+
+  // Optional: Dispatch priority of the run, if this starts one; higher first. Its activations
+  // are handed out ahead of lower-priority ones on the queue, and its tasks
+  // and child workflows inherit it unless they set their own. 0, the
+  // default, is the lowest. An engine that does not order by priority
+  // ignores it.
+  uint32 priority = 15;
 }
 
 // SendEventWithStartWorkflowResponse contains workflow identifiers.
