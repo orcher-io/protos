@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.26.0](https://github.com/orcher-io/protos/compare/v0.25.0...v0.26.0) (2026-12-20)
+
+
+### Features
+
+* carry a worker's refusal of an activation, and show it on the run ([#76](https://github.com/orcher-io/protos/issues/76)) ([6b02c42](https://github.com/orcher-io/protos/commit/6b02c4265b0989a5499ed5c04bbdb4d31006bf4d))
+* let the kernel decide which live runs an SDK holds ([#77](https://github.com/orcher-io/protos/issues/77)) ([5c89fee](https://github.com/orcher-io/protos/commit/5c89fee4cd19cd37ea811f2017c9da2428d3f88d))
+* priority on workflow starts, child workflows and actor operations ([#79](https://github.com/orcher-io/protos/issues/79)) ([969943a](https://github.com/orcher-io/protos/commit/969943aa1ef032c30f8fb4b60048af5e370041ce))
+
 ## [0.25.0](https://github.com/orcher-io/protos/compare/v0.24.0...v0.25.0) (2026-12-20)
 
 
