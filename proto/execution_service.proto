@@ -183,6 +183,25 @@ message PollWorkflowExecutionRequest {
   // check of that release. False, the default and every worker from before
   // it: it is sent no verify activations.
   bool verify_activations = 12;
+
+  // Restricts this poll to activations of the runs listed: the runs whose
+  // code this worker holds live, which it can continue without replaying
+  // their journals. A worker sets it while every place it has for live runs
+  // is taken, so that a run it would have to replay waits in the queue for a
+  // worker with room instead of costing a replay on every step. The server
+  // hands such a poll only activations of these runs, and leaves every other
+  // run queued; a run listed that is not ready, or not on this queue, is
+  // skipped. Unset, the default and every worker from before it: the poll
+  // takes any run on the queue. Set with no runs listed, the poll takes
+  // nothing and only waits out its timeout.
+  HeldRuns only_held_runs = 13;
+}
+
+// HeldRuns lists the runs a worker holds live.
+message HeldRuns {
+  // The runs' execution ids (PollWorkflowExecutionResponse.execution_id).
+  // The server may ignore entries past the first 1000.
+  repeated string execution_ids = 1;
 }
 
 // PollWorkflowExecutionResponse contains workflow execution work.
