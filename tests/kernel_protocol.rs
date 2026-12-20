@@ -38,6 +38,8 @@ fn an_activation_and_its_result_round_trip() {
         continues: false,
         resumes_after: 0,
         mode: kernel::ActivationMode::Normal as i32,
+        hold: false,
+        release_runs: vec![],
     };
     let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded, activation);
@@ -266,6 +268,28 @@ fn a_continuation_round_trips() {
     assert_eq!(kernel::ProtocolErrorKind::RunNotHeld as i32, 4);
     let granted = kernel::Capabilities {
         max_live_runs: 1000,
+        ..Default::default()
+    };
+    assert_eq!(
+        kernel::Capabilities::decode(granted.encode_to_vec().as_slice()).unwrap(),
+        granted
+    );
+}
+
+/// The kernel tells an SDK that follows it which runs to hold and which to
+/// drop, on the activations it sends.
+#[test]
+fn the_kernels_hold_and_release_round_trip() {
+    let activation = kernel::RunActivation {
+        hold: true,
+        release_runs: vec!["run-7".into(), "run-9".into()],
+        ..Default::default()
+    };
+    let decoded = kernel::RunActivation::decode(activation.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded, activation);
+    let granted = kernel::Capabilities {
+        max_live_runs: 20,
+        kernel_holds_live_runs: true,
         ..Default::default()
     };
     assert_eq!(

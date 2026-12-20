@@ -75,6 +75,14 @@ message Capabilities {
   // The SDK runs verify activations (`RunActivation.mode`): it runs nothing
   // the history does not answer. Only then is the worker sent any.
   bool verify_activations = 4;
+
+  // The SDK holds a run's code between activations only when the kernel
+  // says so (`RunActivation.hold`), and drops what the kernel releases
+  // (`RunActivation.release_runs`); it evicts nothing on its own. The kernel
+  // then decides which runs are held, up to `max_live_runs`, so the two never
+  // disagree about it. Unset: the SDK decides for itself, as before, and
+  // tells the kernel what it drops.
+  bool kernel_holds_live_runs = 5;
 }
 
 // HelloAccepted is the kernel's answer to WorkerHello.
@@ -262,6 +270,20 @@ message RunActivation {
 
   // What the activation is for. Unset: an ordinary activation.
   ActivationMode mode = 9;
+
+  // Keep the run's code suspended after answering, when the answer goes on
+  // with the run (no command in it ends the run): the kernel holds the run,
+  // and sends its next activation as a continuation. Unset: keep nothing of
+  // the run after answering; its next activation is a full one. Sent only to
+  // an SDK that set `Capabilities.kernel_holds_live_runs`; any other decides
+  // for itself and ignores it.
+  bool hold = 10;
+
+  // Runs, by run id, whose code the SDK is to drop before it runs this
+  // activation: the kernel no longer holds them (to make room for another,
+  // or because they were idle), and sends each its next activation whole.
+  // Sent only to an SDK that set `Capabilities.kernel_holds_live_runs`.
+  repeated string release_runs = 11;
 }
 
 // ActivationMode is what an activation is for.
