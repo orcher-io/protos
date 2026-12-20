@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/orcher-io/protos/compare/v0.26.0...v0.27.0) (2026-12-20)
+
+
+### Features
+
+* a fairness key and weight on workflow starts and child workflows ([#80](https://github.com/orcher-io/protos/issues/80)) ([85634b0](https://github.com/orcher-io/protos/commit/85634b08b30e5b71bbb23c23332e3d4613c30705))
+
 ## [0.26.0](https://github.com/orcher-io/protos/compare/v0.25.0...v0.26.0) (2026-12-20)
 
 
