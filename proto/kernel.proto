@@ -632,7 +632,7 @@ message StartChild {
   // Headers the child starts with.
   map<string, Payload> headers = 9;
 
-  // Dispatch priority; higher first.
+  // Dispatch priority; higher first. 0: the parent's.
   uint32 priority = 10;
 }
 
