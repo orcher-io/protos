@@ -587,6 +587,10 @@ message PollTaskExecutionResponse {
   // start higher-priority work first among what it has claimed. 0 from an
   // engine that does not report it.
   uint32 priority = 17;
+
+  // The rate limit the task counts against, as it was scheduled; unset for
+  // none. A worker reports what the task used against it on completion.
+  RateLimitUse rate_limit = 18;
 }
 
 // CompleteTaskExecutionRequest reports successful task completion.
@@ -602,6 +606,12 @@ message CompleteTaskExecutionRequest {
 
   // Serialized task result.
   bytes result = 4;
+
+  // How much of its rate limit's token limit the task used, for a task
+  // scheduled with one (PollTaskExecutionResponse.rate_limit): the key is
+  // charged the difference from the cost it was expected to use. 0: it used
+  // what was expected.
+  uint64 rate_limit_used_cost = 5;
 }
 
 // CompleteTaskExecutionResponse acknowledges task completion and may hand
@@ -628,6 +638,17 @@ message FailTaskExecutionRequest {
 
   // Failure details.
   Failure failure = 4;
+
+  // How much of its rate limit's token limit the task used before failing,
+  // as on completion.
+  uint64 rate_limit_used_cost = 5;
+
+  // The task failed because the service it called refused it over a rate
+  // limit, and said to wait this long. The engine stops handing out tasks of
+  // the task's rate-limit key, on every engine, for this long, and retries
+  // this task after it without counting the attempt. Unset: the failure is
+  // the task's own, and its retry policy applies as usual.
+  google.protobuf.Duration rate_limited_for = 6;
 }
 
 // FailTaskExecutionResponse acknowledges task failure.
