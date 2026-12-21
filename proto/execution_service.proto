@@ -223,6 +223,18 @@ message PollWorkflowExecutionRequest {
   // takes any run on the queue. Set with no runs listed, the poll takes
   // nothing and only waits out its timeout.
   HeldRuns only_held_runs = 13;
+
+  // This worker renews the claim of every activation it holds, with
+  // CheckpointWorkflowExecution, from when the poll brings it until its
+  // completion is sent: about every third of the claim term
+  // (claim_term on the response), and at least every 30 seconds. The server
+  // may then give an activation a short term, so one the worker never
+  // answers (its reply lost, a hand-back that did not land, a process that
+  // stopped) is handed out again within that term instead of after the
+  // server's full claim timeout. A run started with a task timeout keeps it
+  // as its term. False, the default and every worker from before it: the
+  // server's claim timeout, five minutes by default.
+  bool renews_claims = 14;
 }
 
 // HeldRuns lists the runs a worker holds live.
