@@ -742,6 +742,23 @@ message ScheduleTaskCommandAttributes {
   // run started without one. An engine that does not order by priority
   // ignores it.
   uint32 priority = 10;
+
+  // The limit this task counts against, such as a model provider's requests
+  // or tokens per minute, shared by every run of the namespace. Unset: the
+  // task counts against none. An engine that does not keep limits ignores it.
+  RateLimitUse rate_limit = 11;
+}
+
+// RateLimitUse names the limit a task counts against, and how much of it.
+message RateLimitUse {
+  // The limit's key, such as "openai/gpt-4o": the namespace's settings give
+  // each key its limits (requests and tokens per minute, tasks in flight).
+  string key = 1;
+
+  // How much of the key's token limit the task is expected to use, such as
+  // its prompt's tokens and its most output tokens. Every task also counts
+  // one request. 0: it counts no tokens until it reports what it used.
+  uint64 cost = 2;
 }
 
 // StartTimerCommandAttributes for starting a timer.
