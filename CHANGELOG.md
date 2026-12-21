@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.0](https://github.com/orcher-io/protos/compare/v0.30.0...v0.31.0) (2026-12-21)
+
+
+### Features
+
+* let a task report what it used (TaskUsage) on completion and failure ([#95](https://github.com/orcher-io/protos/issues/95)) ([78c03a5](https://github.com/orcher-io/protos/commit/78c03a5644c27b40afc63e0ca3a5a41b1e8f4725))
+
 ## [0.30.0](https://github.com/orcher-io/protos/compare/v0.29.0...v0.30.0) (2026-12-21)
 
 
