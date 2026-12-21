@@ -77,9 +77,11 @@ service WorkflowService {
   //
   // With wait set, a read that finds no chunk at its offset waits for one,
   // or for the run to finish, until wait passes, and then answers with what
-  // it has, which may be nothing.
+  // it has, which may be nothing. The server waits at most 5 minutes, however
+  // long wait is, so a client's own deadline should allow a little more than
+  // the wait it asks for, up to that.
   //
-  // When the run was replaced by another (it was restarted, retried or
+  // When the run was replaced by another (it was restarted fresh, retried or
   // reset), the answer names the replacement in successor_execution_id once
   // the replaced run's stream has been read to its end. Its streams are its
   // own and start at offset 0.
@@ -659,7 +661,8 @@ message ReadRunStreamRequest {
   uint32 max_chunks = 6;
 
   // Optional: how long to wait for a chunk when none is at offset yet.
-  // Unset or zero answers at once.
+  // Unset or zero answers at once. At most 5 minutes; a longer wait is
+  // shortened to that.
   google.protobuf.Duration wait = 7;
 }
 
@@ -680,8 +683,8 @@ message ReadRunStreamResponse {
   string execution_id = 4;
 
   // Set when closed is true and the run was replaced by another run of the
-  // same workflow (restarted, retried or reset): the run to read next, from
-  // offset 0, to follow the workflow's output.
+  // same workflow (restarted fresh, retried or reset): the run to read next,
+  // from offset 0, to follow the workflow's output.
   string successor_execution_id = 5;
 }
 

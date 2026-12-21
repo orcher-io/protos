@@ -134,6 +134,13 @@ service ExecutionService {
   // already appended are not stored again: the response returns the offset
   // they got the first time, so a service can resend a call whose answer it
   // never received.
+  // The server does not compare a repeated chunk's content with what it
+  // stored: the first chunk under a (stream, sequence) pair stands.
+  //
+  // Offsets follow the order chunks arrive in, not their sequence numbers.
+  // The server neither requires sequences to be contiguous nor reorders
+  // them; a writer that wants its order kept sends one call per stream at a
+  // time.
   //
   // A token that no longer belongs to the current attempt of its task (the
   // task timed out, was retried, completed or was canceled) is refused with
@@ -1026,7 +1033,9 @@ message RunStreamAppend {
 
   // The writer's own counter for this stream, starting at 1 for each task
   // attempt and going up by one per chunk. The server uses it to recognize
-  // a chunk it already stored, so a resent call does not append twice.
+  // a chunk it already stored, so a resent call does not append twice. Only
+  // its uniqueness matters to the server: a gap or a sequence out of order
+  // is stored as it arrives.
   uint64 sequence = 2;
 
   // The chunk's content, encoded like any other payload.
