@@ -51,6 +51,10 @@ message TaskAssignment {
 
   // Headers the task was scheduled with.
   map<string, orcher.kernel.v1.Payload> headers = 9;
+
+  // The provider rate limit the task counts against, as it was scheduled.
+  // Unset: none.
+  orcher.kernel.v1.RateLimit rate_limit = 10;
 }
 
 // TaskHeartbeat is a running task saying it is alive, with progress details.
@@ -81,6 +85,15 @@ message TaskOutcome {
     // whether the engine retries it.
     orcher.kernel.v1.Failure failure = 3;
   }
+
+  // The tokens the attempt actually used against its rate limit, whatever
+  // its result; 0 when not known. Corrects the cost it was expected to use.
+  uint64 rate_limit_used_cost = 4;
+
+  // The provider refused the call over its rate limit and said how long to
+  // wait. Read with a failure only: the engine pauses the limit's key and
+  // runs the task again after the wait, without counting the attempt.
+  google.protobuf.Duration rate_limited_for = 5;
 }
 
 // ============================================================================
