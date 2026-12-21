@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.29.0](https://github.com/orcher-io/protos/compare/v0.28.0...v0.29.0) (2026-12-21)
+
+
+### Features
+
+* durable run streams: tasks append chunks, clients read from an offset ([#85](https://github.com/orcher-io/protos/issues/85)) ([7aaf677](https://github.com/orcher-io/protos/commit/7aaf6777d1e075a2985b668e45a027f5ea2ce5c2))
+* let a poll say the worker renews its claims ([#91](https://github.com/orcher-io/protos/issues/91)) ([de5799c](https://github.com/orcher-io/protos/commit/de5799c845da137afdbc7c6bf2f5038ee5c82dfb)), closes [#90](https://github.com/orcher-io/protos/issues/90)
+* let a task count against a rate limit, report what it used, and report a provider's refusal ([#89](https://github.com/orcher-io/protos/issues/89)) ([9301415](https://github.com/orcher-io/protos/commit/9301415441cdda67d4432f73463d8126ebad6a70))
+* PayloadService for payloads stored outside the journal ([#87](https://github.com/orcher-io/protos/issues/87)) ([cf9b41c](https://github.com/orcher-io/protos/commit/cf9b41c359f1af07d3b0a7ffdb994e10b68a5541))
+
 ## [0.28.0](https://github.com/orcher-io/protos/compare/v0.27.0...v0.28.0) (2026-12-21)
 
 
