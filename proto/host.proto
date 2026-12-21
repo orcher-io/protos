@@ -94,6 +94,27 @@ message TaskOutcome {
   // wait. Read with a failure only: the engine pauses the limit's key and
   // runs the task again after the wait, without counting the attempt.
   google.protobuf.Duration rate_limited_for = 5;
+
+  // Optional: what the attempt used, whatever its result. The host passes it
+  // on to the engine as orcher.v1.TaskUsage.
+  TaskUsage usage = 6;
+}
+
+// TaskUsage is what a task attempt reports it used, for example of a model
+// call. Every field is optional: 0 or empty means not known. The same fields
+// as orcher.v1.TaskUsage.
+message TaskUsage {
+  // Tokens sent to the model (the prompt).
+  uint64 input_tokens = 1;
+
+  // Tokens the model produced (the reply).
+  uint64 output_tokens = 2;
+
+  // Why the model stopped, as the provider names it.
+  string finish_reason = 3;
+
+  // What the attempt cost, in millionths of a US dollar.
+  uint64 cost_micro_usd = 4;
 }
 
 // ============================================================================
