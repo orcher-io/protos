@@ -1,0 +1,160 @@
+syntax = "proto3";
+
+package orcher.v1;
+
+// PayloadService stores payloads too large to travel inline, outside the
+// journal, and hands them back.
+//
+// A payload whose encoded size passes the threshold DescribePayloadStorage
+// returns is stored with StorePayload, and a reference takes its place in
+// every message: a sealed payload envelope whose "encoding" metadata is
+// "orcher/external" (see ExternalPayloadReference). The engine stores and
+// returns that envelope like any other payload. A reader that finds one
+// fetches the payload with FetchPayload before it decodes it, so workflow and
+// task code never see the reference.
+//
+// Payloads are stored by content: the key is the SHA-256 of the stored bytes,
+// within a namespace. Storing the same bytes again stores nothing, so an
+// upload that is retried is harmless. A key names a payload only within its
+// namespace and organization; anyone else reads it as missing.
+//
+// A stored payload is kept while a run that refers to it is kept, and for a
+// grace period after it is stored, so an upload whose run has not started yet
+// is not lost.
+//
+// A request with no namespace means the `default` namespace.
+service PayloadService {
+  // DescribePayloadStorage returns whether payloads can be stored externally,
+  // the size above which an SDK should store one, and the largest payload
+  // StorePayload accepts. An SDK reads it when it starts.
+  rpc DescribePayloadStorage(DescribePayloadStorageRequest) returns (DescribePayloadStorageResponse);
+
+  // StorePayload stores one payload, sent as a header followed by its bytes
+  // in chunks, and returns its reference.
+  //
+  // The first message must be the header, and every later one a chunk. The
+  // stream ends after the last chunk. The server checks the bytes against the
+  // header's size and SHA-256 and stores nothing unless both match.
+  //
+  // A payload already stored in the namespace is not stored again: the
+  // server may answer as soon as it has the header, without reading the
+  // chunks.
+  //
+  // Refused with FAILED_PRECONDITION when external storage is off, and with
+  // INVALID_ARGUMENT when the header's size is over the limit (before any
+  // chunk is read), a chunk is larger than DescribePayloadStorage allows, or
+  // the bytes do not match the header.
+  rpc StorePayload(stream StorePayloadRequest) returns (StorePayloadResponse);
+
+  // FetchPayload streams a stored payload back in chunks, from an offset, so
+  // a reader that lost its connection can carry on where it stopped.
+  //
+  // Refused with NOT_FOUND when the namespace holds no payload with the key.
+  rpc FetchPayload(FetchPayloadRequest) returns (stream FetchPayloadResponse);
+}
+
+// ExternalPayloadReference names a payload stored with StorePayload.
+//
+// In a message, a reference travels as a sealed payload envelope, the JSON
+// object SDKs already store codec output in, with empty data:
+//
+// ```json
+// {"metadata": {"encoding": "orcher/external",
+//               "orcher-payload-key": "sha256:9f86d081...",
+//               "orcher-payload-size": "52428800",
+//               "orcher-payload-encoding": "binary/encrypted+gzip"},
+//  "data": ""}
+// ```
+//
+// "orcher-payload-key" and "orcher-payload-size" are this message's fields.
+// "orcher-payload-encoding" is the "encoding" the stored bytes carried before
+// they were stored (what the codecs did to them); it is absent when the
+// stored bytes are plain JSON. Any other metadata is carried through.
+message ExternalPayloadReference {
+  // The payload's key: "sha256:" followed by the lowercase hex SHA-256 of the
+  // stored bytes.
+  string key = 1;
+
+  // The size of the stored bytes.
+  uint64 size = 2;
+}
+
+// DescribePayloadStorageRequest asks how a namespace stores large payloads.
+message DescribePayloadStorageRequest {
+  // Namespace the payloads belong to.
+  string namespace = 1;
+}
+
+// DescribePayloadStorageResponse says how a namespace stores large payloads.
+message DescribePayloadStorageResponse {
+  // Whether payloads can be stored externally. When false, payloads travel
+  // inline and the engine's inline payload limit applies to them.
+  bool enabled = 1;
+
+  // An SDK stores a payload externally once its encoded size passes this
+  // many bytes. An SDK may use a lower threshold, never a higher one.
+  uint64 offload_above_bytes = 2;
+
+  // The largest payload StorePayload accepts, in bytes.
+  uint64 max_payload_bytes = 3;
+
+  // The largest chunk StorePayload accepts, and the largest FetchPayload
+  // sends, in bytes.
+  uint32 max_chunk_bytes = 4;
+}
+
+// StorePayloadRequest is one message of a StorePayload stream: the header
+// first, then the payload's bytes in chunks.
+message StorePayloadRequest {
+  oneof part {
+    // What is being stored. Only the first message carries it.
+    StorePayloadHeader header = 1;
+
+    // The next bytes of the payload, in order.
+    bytes chunk = 2;
+  }
+}
+
+// StorePayloadHeader describes the payload a StorePayload stream carries.
+message StorePayloadHeader {
+  // Namespace the payload belongs to.
+  string namespace = 1;
+
+  // The payload's size in bytes: the chunks together must be exactly this
+  // long.
+  uint64 size = 2;
+
+  // The lowercase hex SHA-256 of the payload's bytes.
+  string sha256 = 3;
+}
+
+// StorePayloadResponse returns the stored payload's reference.
+message StorePayloadResponse {
+  // The reference to put in place of the payload.
+  ExternalPayloadReference reference = 1;
+
+  // The namespace already held the payload, so nothing was stored.
+  bool already_stored = 2;
+}
+
+// FetchPayloadRequest asks for a stored payload.
+message FetchPayloadRequest {
+  // Namespace the payload belongs to.
+  string namespace = 1;
+
+  // The payload's key, as its reference gives it.
+  string key = 2;
+
+  // Where to start, in bytes from the payload's beginning. 0 reads it all.
+  uint64 offset = 3;
+}
+
+// FetchPayloadResponse is one message of a FetchPayload stream.
+message FetchPayloadResponse {
+  // The next bytes of the payload, in order, starting at the request's
+  // offset.
+  bytes chunk = 1;
+
+  // The payload's whole size in bytes. Set on the first message.
+  uint64 size = 2;
+}

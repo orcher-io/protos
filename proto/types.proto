@@ -84,6 +84,8 @@ message Payload {
   // - "binary/protobuf": Protobuf-encoded message
   // - "json/gzip": Gzip-compressed JSON
   // - "json/gzip/encrypted": AES-256-GCM encrypted, gzip-compressed JSON
+  // - "orcher/external": a reference to a payload stored with PayloadService
+  //   (see ExternalPayloadReference); data is empty
   //
   // With several codecs, encoding applies them in order:
   //   data → serialize (JSON) → compress (Gzip) → encrypt (AES)
