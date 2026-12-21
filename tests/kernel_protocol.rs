@@ -153,6 +153,7 @@ fn a_task_assignment_and_its_outcome_round_trip() {
             non_retryable: true,
             ..Default::default()
         })),
+        ..Default::default()
     };
     let decoded = host::TaskOutcome::decode(outcome.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded, outcome);
@@ -349,5 +350,51 @@ fn a_verify_activation_and_its_verdict_round_trip() {
     assert_eq!(
         engine::PollWorkflowExecutionRequest::decode(poll.encode_to_vec().as_slice()).unwrap(),
         poll
+    );
+}
+
+/// A task's rate limit travels with its schedule and its assignment, and its
+/// outcome reports what it used and a provider's refusal.
+#[test]
+fn a_tasks_rate_limit_round_trips() {
+    use orcher_proto::host::v1 as host;
+    let limit = kernel::RateLimit {
+        key: "openai/gpt-4o".into(),
+        cost: 1200,
+    };
+    let run = kernel::RunTask {
+        task_type: "call_model".into(),
+        rate_limit: Some(limit.clone()),
+        ..Default::default()
+    };
+    assert_eq!(
+        kernel::RunTask::decode(run.encode_to_vec().as_slice()).unwrap(),
+        run
+    );
+    let assignment = host::TaskAssignment {
+        token: b"t".to_vec(),
+        rate_limit: Some(limit),
+        ..Default::default()
+    };
+    assert_eq!(
+        host::TaskAssignment::decode(assignment.encode_to_vec().as_slice()).unwrap(),
+        assignment
+    );
+    let refused = host::TaskOutcome {
+        token: b"t".to_vec(),
+        result: Some(host::task_outcome::Result::Failure(kernel::Failure {
+            message: "429 Too Many Requests".into(),
+            error_type: "RateLimited".into(),
+            ..Default::default()
+        })),
+        rate_limit_used_cost: 0,
+        rate_limited_for: Some(orcher_proto::prost_types::Duration {
+            seconds: 20,
+            nanos: 0,
+        }),
+    };
+    assert_eq!(
+        host::TaskOutcome::decode(refused.encode_to_vec().as_slice()).unwrap(),
+        refused
     );
 }

@@ -609,6 +609,20 @@ message RunTask {
 
   // Relative cost, an advisory hint for the worker's resource budget.
   uint32 cost = 10;
+
+  // The provider rate limit the task counts against. Unset: none.
+  RateLimit rate_limit = 11;
+}
+
+// RateLimit names the provider rate limit a task counts against, which a
+// namespace limits in requests, tokens and tasks running at once.
+message RateLimit {
+  // The limit's key, such as "openai/gpt-4o". Empty: none.
+  string key = 1;
+
+  // The tokens the task is expected to use; 0 when not known. The task
+  // reports what it actually used, which corrects the count.
+  uint64 cost = 2;
 }
 
 // StartTimer starts a durable timer. Compared on its duration.
