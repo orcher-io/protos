@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.28.0](https://github.com/orcher-io/protos/compare/v0.27.0...v0.28.0) (2026-12-21)
+
+
+### Features
+
+* let a held-only poll also take runs whose journal is still short ([#84](https://github.com/orcher-io/protos/issues/84)) ([ee92ebd](https://github.com/orcher-io/protos/commit/ee92ebd8330df3cdaf8a689235bda03af119dd7d))
+* let a worker with every live-run place taken poll only for the runs it holds ([#82](https://github.com/orcher-io/protos/issues/82)) ([d0f625d](https://github.com/orcher-io/protos/commit/d0f625da02d39c4387c31b17bf1c6043280577ee))
+
 ## [0.27.0](https://github.com/orcher-io/protos/compare/v0.26.0...v0.27.0) (2026-12-20)
 
 
