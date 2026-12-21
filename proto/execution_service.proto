@@ -121,6 +121,27 @@ service ExecutionService {
   // handed to another poll, or the check was cancelled) is acknowledged and
   // the verdict dropped.
   rpc RecordReplayVerdict(RecordReplayVerdictRequest) returns (RecordReplayVerdictResponse);
+
+  // AppendRunStream appends chunks to the streams of the workflow run that
+  // a running task belongs to, so clients can read the task's progress (for
+  // example the tokens of a model reply) while the run is still going. The
+  // run's result stays the full answer: a stream is extra output, not a
+  // replacement for it.
+  //
+  // Each chunk gets the next offset of its stream, counted from 0 without
+  // gaps, and the response returns them in the order the appends were sent.
+  // Chunks that repeat a (stream, sequence) pair the same task attempt has
+  // already appended are not stored again: the response returns the offset
+  // they got the first time, so a service can resend a call whose answer it
+  // never received.
+  //
+  // A token that no longer belongs to the current attempt of its task (the
+  // task timed out, was retried, completed or was canceled) is refused with
+  // FAILED_PRECONDITION and nothing is appended. So is an append to a run
+  // that has finished: a finished run's streams take no more chunks. A chunk
+  // larger than the server allows is refused with INVALID_ARGUMENT, and then
+  // no chunk of the call is appended.
+  rpc AppendRunStream(AppendRunStreamRequest) returns (AppendRunStreamResponse);
 }
 
 // PollWorkflowExecutionRequest polls for workflow execution work.
@@ -997,4 +1018,49 @@ message RespondUpdateTaskRequest {
 // RespondUpdateTaskResponse acknowledges the update results.
 message RespondUpdateTaskResponse {
   // Empty: a successful response is the acknowledgment.
+}
+
+// AppendRunStreamRequest appends chunks to the streams of a running task's
+// workflow run.
+message AppendRunStreamRequest {
+  // Namespace of the task.
+  string namespace = 1;
+
+  // Identity of the service sending the chunks.
+  string identity = 2;
+
+  // Task token from the poll response that handed out the task. It names
+  // the run whose streams the chunks go to, and the attempt that wrote them.
+  bytes task_token = 3;
+
+  // The chunks to append, in order. Chunks for different streams may be
+  // mixed in one call.
+  repeated RunStreamAppend appends = 4;
+}
+
+// RunStreamAppend is one chunk to append to a run stream.
+message RunStreamAppend {
+  // Name of the stream. Empty means the stream named "default". A run can
+  // have several streams, each with its own offsets; a stream is created by
+  // its first chunk.
+  string stream = 1;
+
+  // The writer's own counter for this stream, starting at 1 for each task
+  // attempt and going up by one per chunk. The server uses it to recognize
+  // a chunk it already stored, so a resent call does not append twice.
+  uint64 sequence = 2;
+
+  // The chunk's content, encoded like any other payload.
+  Payload data = 3;
+}
+
+// AppendRunStreamResponse returns the offsets the chunks got.
+message AppendRunStreamResponse {
+  // The offset of each chunk in its stream, in the order of the request's
+  // appends. A chunk the server had already stored gets its first offset.
+  repeated uint64 offsets = 1;
+
+  // Cancellation of the task has been requested; it should stop and report
+  // itself canceled, as RecordTaskHeartbeatResponse would tell it.
+  bool cancel_requested = 2;
 }
