@@ -392,6 +392,7 @@ fn a_tasks_rate_limit_round_trips() {
             seconds: 20,
             nanos: 0,
         }),
+        usage: None,
     };
     assert_eq!(
         host::TaskOutcome::decode(refused.encode_to_vec().as_slice()).unwrap(),

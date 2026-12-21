@@ -412,12 +412,35 @@ message TaskStartedEventAttributes {
   int32 attempt = 4;
 }
 
+// TaskUsage is what a task attempt reports it used, for example of a model
+// call: tokens, why the model stopped, and what it cost. The engine stores it
+// on the task's completed or failed event, and shows it unconverted beside the
+// encrypted payloads, so a dashboard can read it. Every field is optional: 0
+// or empty means not known.
+message TaskUsage {
+  // Tokens sent to the model (the prompt).
+  uint64 input_tokens = 1;
+
+  // Tokens the model produced (the reply).
+  uint64 output_tokens = 2;
+
+  // Why the model stopped, as the provider names it, for example "stop",
+  // "length" or "tool_calls".
+  string finish_reason = 3;
+
+  // What the attempt cost, in millionths of a US dollar.
+  uint64 cost_micro_usd = 4;
+}
+
 // TaskCompletedEventAttributes for completed tasks.
 message TaskCompletedEventAttributes {
   int64 scheduled_event_id = 1;
   int64 started_event_id = 2;
   bytes result = 3;
   string identity = 4;
+
+  // What the attempt reported it used; unset when it reported nothing.
+  TaskUsage usage = 5;
 }
 
 // TaskFailedEventAttributes for failed tasks.
@@ -427,6 +450,10 @@ message TaskFailedEventAttributes {
   Failure failure = 3;
   RetryPolicy retry_policy = 4;
   string identity = 5;
+
+  // What the attempt reported it used before failing; unset when it reported
+  // nothing.
+  TaskUsage usage = 6;
 }
 
 // TaskTimedOutEventAttributes for timed out tasks.

@@ -631,6 +631,10 @@ message CompleteTaskExecutionRequest {
   // charged the difference from the cost it was expected to use. 0: it used
   // what was expected.
   uint64 rate_limit_used_cost = 5;
+
+  // Optional: what the attempt used, for example a model call's tokens and
+  // cost. Stored on the task's completed event.
+  TaskUsage usage = 6;
 }
 
 // CompleteTaskExecutionResponse acknowledges task completion and may hand
@@ -668,6 +672,10 @@ message FailTaskExecutionRequest {
   // this task after it without counting the attempt. Unset: the failure is
   // the task's own, and its retry policy applies as usual.
   google.protobuf.Duration rate_limited_for = 6;
+
+  // Optional: what the attempt used before failing, as on completion.
+  // Stored on the task's failed event.
+  TaskUsage usage = 7;
 }
 
 // FailTaskExecutionResponse acknowledges task failure.
