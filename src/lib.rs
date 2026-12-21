@@ -13,6 +13,7 @@
 //! - **WorkerService**: worker registration, heartbeats and deregistration
 //! - **NamespaceService**: namespace management
 //! - **ReleaseService**: which release takes new work, and release checks
+//! - **PayloadService**: payloads too large to travel inline, stored outside the journal
 //!
 //! The kernel protocol, the exchange between the kernel (sdk-core) and a
 //! language SDK, is in [`kernel::v1`]; the host protocol, for the tasks and
