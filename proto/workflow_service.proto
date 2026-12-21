@@ -68,6 +68,25 @@ service WorkflowService {
   // StartWorkflow once per workflow, because the server commits the whole
   // batch at once.
   rpc BatchStartWorkflow(BatchStartWorkflowRequest) returns (BatchStartWorkflowResponse);
+
+  // ReadRunStream reads chunks of a workflow run's stream from an offset, in
+  // order. A client that loses its connection reads again from the
+  // next_offset of the last answer it received, and so misses nothing and
+  // sees nothing twice. The run's result is still the full answer; a stream
+  // only shows the run's output as it is written.
+  //
+  // With wait set, a read that finds no chunk at its offset waits for one,
+  // or for the run to finish, until wait passes, and then answers with what
+  // it has, which may be nothing.
+  //
+  // When the run was replaced by another (it was restarted, retried or
+  // reset), the answer names the replacement in successor_execution_id once
+  // the replaced run's stream has been read to its end. Its streams are its
+  // own and start at offset 0.
+  //
+  // A run that does not exist is refused with NOT_FOUND. A stream that has
+  // no chunk yet is not an error: it reads as empty.
+  rpc ReadRunStream(ReadRunStreamRequest) returns (ReadRunStreamResponse);
 }
 
 // StartWorkflowRequest initiates a new workflow execution.
@@ -616,4 +635,71 @@ message BatchStartWorkflowRequest {
 message BatchStartWorkflowResponse {
   // One entry per started workflow, in request order.
   repeated StartWorkflowResponse executions = 1;
+}
+
+// ReadRunStreamRequest reads chunks of a run stream.
+message ReadRunStreamRequest {
+  // Namespace of the workflow.
+  string namespace = 1;
+
+  // The workflow whose run to read.
+  string workflow_id = 2;
+
+  // Optional: the run to read. Empty means the workflow's latest run.
+  string execution_id = 3;
+
+  // Name of the stream. Empty means the stream named "default".
+  string stream = 4;
+
+  // Offset of the first chunk to return. Offsets start at 0.
+  uint64 offset = 5;
+
+  // Optional: the most chunks to return. 0 lets the server choose. The
+  // server may return fewer, to keep the answer within its size limit.
+  uint32 max_chunks = 6;
+
+  // Optional: how long to wait for a chunk when none is at offset yet.
+  // Unset or zero answers at once.
+  google.protobuf.Duration wait = 7;
+}
+
+// ReadRunStreamResponse returns chunks of a run stream.
+message ReadRunStreamResponse {
+  // The chunks read, in offset order, starting at the request's offset.
+  repeated RunStreamChunk chunks = 1;
+
+  // The offset to read from next: one past the last chunk returned, or the
+  // request's offset when none was.
+  uint64 next_offset = 2;
+
+  // The run has finished and every chunk of the stream has been returned,
+  // so reading further returns nothing.
+  bool closed = 3;
+
+  // The run that was read, which tells the reader which run "latest" meant.
+  string execution_id = 4;
+
+  // Set when closed is true and the run was replaced by another run of the
+  // same workflow (restarted, retried or reset): the run to read next, from
+  // offset 0, to follow the workflow's output.
+  string successor_execution_id = 5;
+}
+
+// RunStreamChunk is one chunk of a run stream.
+message RunStreamChunk {
+  // The chunk's offset in its stream.
+  uint64 offset = 1;
+
+  // The chunk's content, as the writer appended it.
+  Payload data = 2;
+
+  // The task that appended the chunk.
+  string task_id = 3;
+
+  // The attempt of that task that appended the chunk, counted from 1. A
+  // reader can tell from it when a retried task started its output again.
+  int32 attempt = 4;
+
+  // When the server stored the chunk.
+  google.protobuf.Timestamp appended_at = 5;
 }
