@@ -148,6 +148,13 @@ service ExecutionService {
   // that has finished: a finished run's streams take no more chunks. A chunk
   // larger than the server allows is refused with INVALID_ARGUMENT, and then
   // no chunk of the call is appended.
+  //
+  // An actor operation appends to its actor instance's streams the same way,
+  // naming itself in `actor` instead of a task token. Only the exclusive
+  // operation that holds the instance may append: a shared operation, or one
+  // that has completed or timed out, is refused with FAILED_PRECONDITION and
+  // nothing is appended. Clients read actor streams with
+  // ActorService.ReadActorStream.
   rpc AppendRunStream(AppendRunStreamRequest) returns (AppendRunStreamResponse);
 }
 
@@ -1050,11 +1057,33 @@ message AppendRunStreamRequest {
 
   // Task token from the poll response that handed out the task. It names
   // the run whose streams the chunks go to, and the attempt that wrote them.
+  // Set exactly one of task_token and actor.
   bytes task_token = 3;
 
   // The chunks to append, in order. Chunks for different streams may be
   // mixed in one call.
   repeated RunStreamAppend appends = 4;
+
+  // Set instead of task_token by an actor operation, to append to the
+  // streams of the actor instance it runs on. namespace is not used then:
+  // actor instances belong to the caller's organization, as every actor
+  // call does.
+  ActorWriter actor = 5;
+}
+
+// ActorWriter names the actor operation that appends to its instance's
+// streams.
+message ActorWriter {
+  // ID of the service running the operation, as it polls with.
+  string service_id = 1;
+
+  // ID of the operation, from ActorOperation.operation_id. It names the
+  // actor instance whose streams the chunks go to.
+  string operation_id = 2;
+
+  // The operation's attempt, from ActorOperation.attempt. 0 is read as 1.
+  // Chunk sequences are counted per attempt, as a task's are.
+  int32 attempt = 3;
 }
 
 // RunStreamAppend is one chunk to append to a run stream.
@@ -1065,7 +1094,7 @@ message RunStreamAppend {
   string stream = 1;
 
   // The writer's own counter for this stream, starting at 1 for each task
-  // attempt and going up by one per chunk. The server uses it to recognize
+  // or actor operation attempt and going up by one per chunk. The server uses it to recognize
   // a chunk it already stored, so a resent call does not append twice. Only
   // its uniqueness matters to the server: a gap or a sequence out of order
   // is stored as it arrives.
@@ -1082,6 +1111,7 @@ message AppendRunStreamResponse {
   repeated uint64 offsets = 1;
 
   // Cancellation of the task has been requested; it should stop and report
-  // itself canceled, as RecordTaskHeartbeatResponse would tell it.
+  // itself canceled, as RecordTaskHeartbeatResponse would tell it. Always
+  // false for an actor operation.
   bool cancel_requested = 2;
 }

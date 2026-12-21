@@ -696,13 +696,18 @@ message RunStreamChunk {
   // The chunk's content, as the writer appended it.
   Payload data = 2;
 
-  // The task that appended the chunk.
+  // The task that appended the chunk. Empty for a chunk of an actor stream.
   string task_id = 3;
 
-  // The attempt of that task that appended the chunk, counted from 1. A
-  // reader can tell from it when a retried task started its output again.
+  // The attempt of the task or actor operation that appended the chunk,
+  // counted from 1. A reader can tell from it when a retried writer started
+  // its output again.
   int32 attempt = 4;
 
   // When the server stored the chunk.
   google.protobuf.Timestamp appended_at = 5;
+
+  // The actor operation that appended the chunk. Empty for a chunk of a run
+  // stream.
+  string operation_id = 6;
 }
