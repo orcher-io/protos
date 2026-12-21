@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.0](https://github.com/orcher-io/protos/compare/v0.29.0...v0.30.0) (2026-12-21)
+
+
+### Features
+
+* carry a task's rate limit through the worker host and kernel ([#92](https://github.com/orcher-io/protos/issues/92)) ([68343f9](https://github.com/orcher-io/protos/commit/68343f90941fea6b05ff734fc5275c0dee042558))
+* streams for actor instances (ActorWriter, ReadActorStream) ([#93](https://github.com/orcher-io/protos/issues/93)) ([8928e62](https://github.com/orcher-io/protos/commit/8928e62d9e54e6598d8b6e106539ba51cd46a701))
+
 ## [0.29.0](https://github.com/orcher-io/protos/compare/v0.28.0...v0.29.0) (2026-12-21)
 
 
