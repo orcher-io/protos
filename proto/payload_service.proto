@@ -18,9 +18,12 @@ package orcher.v1;
 // upload that is retried is harmless. A key names a payload only within its
 // namespace and organization; anyone else reads it as missing.
 //
-// A stored payload is kept while a run that refers to it is kept, and for a
-// grace period after it is stored, so an upload whose run has not started yet
-// is not lost.
+// A stored payload is kept while a run or an actor's state that refers to
+// it is kept, and for a grace period after it is stored, so an upload whose
+// run has not started yet is not lost.
+//
+// A reader checks the bytes it fetches against the key before it decodes
+// them, and treats a mismatch as an error, never as the value.
 //
 // A request with no namespace means the `default` namespace.
 service PayloadService {
@@ -72,7 +75,8 @@ service PayloadService {
 // stored bytes are plain JSON. Any other metadata is carried through.
 message ExternalPayloadReference {
   // The payload's key: "sha256:" followed by the lowercase hex SHA-256 of the
-  // stored bytes.
+  // stored bytes. The prefix names the hash, so another can be added later;
+  // a reader refuses a key whose prefix it does not know.
   string key = 1;
 
   // The size of the stored bytes.
