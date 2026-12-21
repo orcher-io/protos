@@ -27,9 +27,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Generate both server traits (for the server) and client stubs (for the
     // SDKs). Well-known types map to prost-types rather than being generated
     // again, so they interoperate with other prost-based crates.
+    //
+    // Every server trait method has a default that answers UNIMPLEMENTED, so
+    // adding an RPC to a service is additive for Rust code that implements
+    // the service too (the engine, and the test servers in the SDKs), as it is
+    // on the wire: their code keeps compiling and answers the new RPC as a
+    // server that predates it would.
     tonic_build::configure()
         .build_server(true)
         .build_client(true)
+        .generate_default_stubs(true)
         .compile_well_known_types(true)
         .extern_path(".google.protobuf", "::prost_types")
         .out_dir(&out_dir)

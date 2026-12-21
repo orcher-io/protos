@@ -2,6 +2,9 @@ syntax = "proto3";
 
 package orcher.v1;
 
+import "google/protobuf/duration.proto";
+import "workflow_service.proto";
+
 // ActorService is the API for actors: stateful objects addressed by type and
 // key, whose operations run in services.
 //
@@ -42,6 +45,25 @@ service ActorService {
 
   // Service -> Server: Heartbeat keeps a handler registration alive.
   rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+
+  // Client -> Server: ReadActorStream reads chunks of an actor instance's
+  // stream from an offset, for example the tokens of a model reply while the
+  // operation that writes them runs. Operations append with
+  // ExecutionService.AppendRunStream, naming themselves in its actor field.
+  //
+  // A stream belongs to the instance, not to one operation: offsets count
+  // from 0 without gaps across every operation that ever appended to it, so
+  // a client can follow a conversation across turns. Each chunk names the
+  // operation that wrote it, and a read can be narrowed to one operation.
+  //
+  // An instance never ends, so its streams never close. The server trims old
+  // chunks by age or count, as it is configured to; a read from below the
+  // trimmed point starts at the first chunk still held, and says where that
+  // is. A read narrowed to one operation reports when that operation has
+  // finished and every chunk it wrote has been returned.
+  //
+  // An instance no operation has appended to reads as an empty stream.
+  rpc ReadActorStream(ReadActorStreamRequest) returns (ReadActorStreamResponse);
 }
 
 // ============================================================================
@@ -95,6 +117,12 @@ message ActorOperation {
   // The dispatch priority its invoke asked for; higher first. Operations
   // waiting for workers are handed out highest first.
   uint32 priority = 9;
+
+  // Which attempt at the operation this is, counted from 1. The server hands
+  // an operation out once today, so it is always 1; a service passes it on
+  // in ActorWriter.attempt so that stream chunks of a later attempt are not
+  // taken for repeats of an earlier one.
+  int32 attempt = 10;
 }
 
 // ============================================================================
@@ -443,4 +471,60 @@ message WorkerMetrics {
 
   // Memory usage, in bytes.
   uint64 memory_usage_bytes = 6;
+}
+
+// ============================================================================
+// Read Actor Stream (Client -> Server)
+// ============================================================================
+
+// ReadActorStreamRequest reads chunks of an actor instance's stream.
+message ReadActorStreamRequest {
+  // Actor type name.
+  string actor_name = 1;
+
+  // Actor instance key.
+  string key = 2;
+
+  // Name of the stream. Empty means the stream named "default".
+  string stream = 3;
+
+  // Offset of the first chunk to return. Offsets start at 0.
+  uint64 offset = 4;
+
+  // Optional: the most chunks to return. 0 lets the server choose. The
+  // server may return fewer, to keep the answer within its size limit.
+  uint32 max_chunks = 5;
+
+  // Optional: how long to wait for a chunk when none is at offset yet.
+  // Unset or zero answers at once. At most 5 minutes; a longer wait is
+  // shortened to that.
+  google.protobuf.Duration wait = 6;
+
+  // Optional: return only chunks this operation appended, from offset on.
+  // Empty returns every operation's chunks.
+  string operation_id = 7;
+}
+
+// ReadActorStreamResponse returns chunks of an actor instance's stream.
+message ReadActorStreamResponse {
+  // The chunks read, in offset order, starting at or after the request's
+  // offset. operation_id fills in each chunk's writer.
+  repeated RunStreamChunk chunks = 1;
+
+  // The offset to read from next: one past the last chunk examined, which
+  // with an operation filter can be past the last chunk returned. The
+  // request's offset (or first_available_offset, if that is higher) when
+  // nothing was read.
+  uint64 next_offset = 2;
+
+  // Set only on a read narrowed to one operation: the operation has
+  // finished (completed, failed or timed out, or was never known to the
+  // server) and every chunk it appended has been returned. Reading on for it
+  // returns nothing more.
+  bool operation_closed = 3;
+
+  // The lowest offset the stream still holds. Chunks below it were trimmed.
+  // When it is above the request's offset, the reader missed those chunks
+  // and the read started here.
+  uint64 first_available_offset = 4;
 }
