@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.32.0](https://github.com/orcher-io/protos/compare/v0.31.0...v0.32.0) (2026-12-22)
+
+
+### Features
+
+* give a task's cost a currency (TaskUsage.cost_micros, currency) ([#97](https://github.com/orcher-io/protos/issues/97)) ([2e1d7f0](https://github.com/orcher-io/protos/commit/2e1d7f024404eed118bdb3a2dcae28afd03f6ef3))
+* let a language write and read streams through sdk-core ([#98](https://github.com/orcher-io/protos/issues/98)) ([09c71d6](https://github.com/orcher-io/protos/commit/09c71d6f9193eac6ac47a71dc60e2adef5336382))
+
 ## [0.31.0](https://github.com/orcher-io/protos/compare/v0.30.0...v0.31.0) (2026-12-21)
 
 
