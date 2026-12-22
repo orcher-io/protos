@@ -242,6 +242,15 @@ message PollWorkflowExecutionRequest {
   // as its term. False, the default and every worker from before it: the
   // server's claim timeout, five minutes by default.
   bool renews_claims = 14;
+
+  // This worker answers candidate activations (candidate_from on the
+  // response): when the run's code does not replay its history, it hands the
+  // activation back at once, with ReleaseWorkflowExecutionRequest.refused,
+  // instead of waiting out a backoff first. Only then is it sent any, and so
+  // only then can a run bound to an older release move to this worker's
+  // release. False, the default and every worker from before it: the worker
+  // is sent runs bound to its own release, and unbound ones, as before.
+  bool candidate_activations = 15;
 }
 
 // HeldRuns lists the runs a worker holds live.
@@ -368,6 +377,19 @@ message PollWorkflowExecutionResponse {
   // it carries no queries or updates. A worker that keeps runs live between
   // activations never keeps one it verified. Empty: an ordinary activation.
   string verify_token = 22;
+
+  // Set: this is a candidate activation, sent to a poll with
+  // candidate_activations. The run is bound to the release named here, and
+  // the queue's move policy offers it to the polling worker's release, which
+  // is the queue's current one. The activation is ordinary in every other
+  // way, and its journal is always whole. If the worker's code replays the
+  // history and it completes the activation, the run moves to the worker's
+  // release with that completion. If the code does not replay it, the worker
+  // releases the activation at once with `refused`: the run stays on the
+  // release named here, is never offered to the worker's release again, and
+  // is handed to a worker of its own release straight away. Empty: the run is
+  // bound to the worker's own release, or to none.
+  string candidate_from = 23;
 }
 
 // CompleteWorkflowExecutionRequest completes a workflow execution step.

@@ -13,7 +13,10 @@ import "types.proto";
 // release that first activated it and stays there. A release check asks a
 // release's workers to replay each open run bound to another release, without
 // running anything, and keeps one verdict per run. Promoting a release makes it
-// the queue's current release.
+// the queue's current release. The queue's move policy then says whether runs
+// bound to older releases move to it: under the default, CHECKED, each such
+// run moves at its next activation if the current release's code replays its
+// history, and stays where it is if not.
 //
 // A request with no namespace means the `default` namespace.
 service ReleaseService {
@@ -32,6 +35,93 @@ service ReleaseService {
 
   // GetReleaseCheck returns the latest check of a release on a task queue.
   rpc GetReleaseCheck(GetReleaseCheckRequest) returns (GetReleaseCheckResponse);
+
+  // GetMovePolicy returns whether open runs on a task queue move to its
+  // current release: the queue's policy, and the workflow types that override
+  // it.
+  rpc GetMovePolicy(GetMovePolicyRequest) returns (GetMovePolicyResponse);
+
+  // SetMovePolicy sets the move policy of a task queue, or of one workflow
+  // type on it.
+  rpc SetMovePolicy(SetMovePolicyRequest) returns (SetMovePolicyResponse);
+
+  // MoveRuns moves to a release the runs its latest check found it replays,
+  // whatever the queue's move policy: for a queue under MANUAL, which moves
+  // runs only this way. A run that has recorded anything since it was checked
+  // is not moved, and is counted.
+  rpc MoveRuns(MoveRunsRequest) returns (MoveRunsResponse);
+}
+
+// MovePolicy is whether a run bound to an older release moves to the task
+// queue's current release.
+enum MovePolicy {
+  // Not set: for a workflow type, the queue's policy applies; for a queue,
+  // CHECKED.
+  MOVE_POLICY_UNSPECIFIED = 0;
+
+  // A run moves at its next activation if the current release's code replays
+  // its whole history: the activation goes to a worker of the current
+  // release, and the run is rebound with its completion. If the code does not
+  // replay it, the run stays on its release for good (it is pinned there) and
+  // a worker of its own release takes the activation at once. While no worker
+  // of the current release that answers candidate activations is polling, the
+  // run's own release keeps serving it.
+  MOVE_POLICY_CHECKED = 1;
+
+  // Runs finish on the release they are bound to, even when newer code
+  // replays them.
+  MOVE_POLICY_PINNED = 2;
+
+  // Runs move only with MoveRuns, after a release check.
+  MOVE_POLICY_MANUAL = 3;
+}
+
+message GetMovePolicyRequest {
+  string namespace = 1;
+  string task_queue = 2;
+}
+
+message GetMovePolicyResponse {
+  // The queue's policy: CHECKED unless set otherwise.
+  MovePolicy policy = 1;
+
+  // The workflow types on the queue whose policy differs from it.
+  map<string, MovePolicy> workflow_types = 2;
+}
+
+message SetMovePolicyRequest {
+  string namespace = 1;
+  string task_queue = 2;
+
+  // Set: the policy of this workflow type on the queue. Empty: the queue's.
+  string workflow_type = 3;
+
+  // UNSPECIFIED clears a workflow type's policy, so the queue's applies; for
+  // a queue, it sets CHECKED.
+  MovePolicy policy = 4;
+}
+
+message SetMovePolicyResponse {
+  // The queue's policy and its workflow types', as stored.
+  GetMovePolicyResponse policy = 1;
+}
+
+message MoveRunsRequest {
+  string namespace = 1;
+  string task_queue = 2;
+
+  // The release to move runs to. Its latest check on the queue must be
+  // complete.
+  string version_id = 3;
+}
+
+message MoveRunsResponse {
+  // Runs moved to the release.
+  uint32 moved = 1;
+
+  // Runs the check found replay, but that recorded more history since, so
+  // were not moved. A new check judges them again.
+  uint32 changed_since_check = 2;
 }
 
 message GetCurrentReleaseRequest {
