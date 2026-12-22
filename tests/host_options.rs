@@ -1,0 +1,76 @@
+//! Host options and actor state, as a language SDK that loads the host as a
+//! library passes them: as these messages' bytes.
+
+use orcher_proto::host::v1 as host;
+use orcher_proto::kernel::v1 as kernel;
+use orcher_proto::prost::Message;
+
+/// Host options survive encoding whole, nested options included.
+#[test]
+fn host_options_round_trip() {
+    let options = host::HostOptions {
+        connection: Some(host::ConnectOptions {
+            url: "https://engine:7233".into(),
+            namespace: "payments".into(),
+            api_key: "key".into(),
+            tls: Some(host::Tls {
+                domain_name: "engine.internal".into(),
+                ..Default::default()
+            }),
+            payload_seal: Some(host::PayloadSeal {
+                encryption_key: vec![7; 32],
+                key_id: "k2".into(),
+                decryption_keys: [("k1".to_string(), vec![1; 32])].into(),
+                compression: host::PayloadCompression::Gzip as i32,
+            }),
+            ..Default::default()
+        }),
+        task_queue: "orders".into(),
+        workflow_types: vec!["checkout".into()],
+        actor_handlers: vec![host::ActorHandler {
+            actor_name: "Cart".into(),
+            operation: "add".into(),
+            mode: host::ActorMode::Exclusive as i32,
+        }],
+        step_ids: vec![kernel::StepIdScheme::Kernel as i32],
+        work_budget: Some(host::WorkBudget {
+            units: 10,
+            ..Default::default()
+        }),
+        transport: host::Transport::Stream as i32,
+        ..Default::default()
+    };
+    let bytes = options.encode_to_vec();
+    assert_eq!(
+        host::HostOptions::decode(bytes.as_slice()).unwrap(),
+        options
+    );
+}
+
+/// Options left unset are empty on the wire: the host's defaults apply,
+/// and polling is the default transport.
+#[test]
+fn unset_options_are_defaults() {
+    let options = host::HostOptions::decode(&[][..]).unwrap();
+    assert_eq!(options.transport(), host::Transport::Poll);
+    assert!(options.connection.is_none());
+}
+
+/// A conditional write says the version it expects; an unconditional one
+/// says none, which is not the same as expecting an empty version.
+#[test]
+fn a_write_without_an_expected_version_is_unconditional() {
+    let unconditional = host::SetState {
+        state_key: "items".into(),
+        ..Default::default()
+    };
+    let decoded = host::SetState::decode(unconditional.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.expected_version, None);
+
+    let conditional = host::SetState {
+        expected_version: Some(String::new()),
+        ..unconditional
+    };
+    let decoded = host::SetState::decode(conditional.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.expected_version, Some(String::new()));
+}
