@@ -11,7 +11,9 @@ fn usage() -> api::TaskUsage {
         input_tokens: 1200,
         output_tokens: 340,
         finish_reason: "stop".into(),
-        cost_micro_usd: 4_150,
+        cost_micros: 4_150,
+        currency: "EUR".into(),
+        ..Default::default()
     }
 }
 
@@ -75,7 +77,9 @@ fn a_host_outcome_carries_usage() {
             input_tokens: 10,
             output_tokens: 2,
             finish_reason: "length".into(),
-            cost_micro_usd: 7,
+            cost_micros: 7,
+            currency: "USD".into(),
+            ..Default::default()
         }),
         ..Default::default()
     };
@@ -83,4 +87,19 @@ fn a_host_outcome_carries_usage() {
         host::TaskOutcome::decode(outcome.encode_to_vec().as_slice()).unwrap(),
         outcome
     );
+}
+
+/// A cost reported before currencies, in millionths of a US dollar, still
+/// decodes: field 4 is kept, deprecated, beside cost_micros and currency.
+#[test]
+#[allow(deprecated)]
+fn a_cost_in_micro_usd_still_decodes() {
+    let old = api::TaskUsage {
+        cost_micro_usd: 9,
+        ..Default::default()
+    };
+    let decoded = api::TaskUsage::decode(old.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.cost_micro_usd, 9);
+    assert_eq!(decoded.cost_micros, 0);
+    assert!(decoded.currency.is_empty());
 }
