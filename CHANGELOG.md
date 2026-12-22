@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/orcher-io/protos/compare/v0.32.0...v0.33.0) (2026-12-22)
+
+
+### Features
+
+* move open runs to the current release when its code replays them ([#100](https://github.com/orcher-io/protos/issues/100)) ([102f223](https://github.com/orcher-io/protos/commit/102f223465acc84e1915f9bf5f0bc8fdd438ef39))
+
 ## [0.32.0](https://github.com/orcher-io/protos/compare/v0.31.0...v0.32.0) (2026-12-22)
 
 
