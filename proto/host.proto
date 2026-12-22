@@ -238,3 +238,270 @@ message ActorResult {
     orcher.kernel.v1.Failure failure = 4;
   }
 }
+
+// ============================================================================
+// Actor state
+// ============================================================================
+
+// StateScope names an actor's state, and the operation accessing it.
+message StateScope {
+  // The actor type.
+  string actor_name = 1;
+
+  // The actor instance.
+  string key = 2;
+
+  // The execution_id of the operation the access is part of.
+  string execution_id = 3;
+
+  // The operation_id of the operation making the access, as the host handed
+  // it out; empty for an access made outside an operation. A write naming
+  // its operation is refused once that operation is no longer the one the
+  // engine owning the instance is running.
+  string operation_id = 4;
+}
+
+// GetState reads one value of an actor's state.
+message GetState {
+  StateScope scope = 1;
+  string state_key = 2;
+}
+
+// StateEntry answers GetState.
+message StateEntry {
+  // Whether the key holds a value; when false, value and version are empty.
+  bool found = 1;
+  bytes value = 2;
+
+  // The version the value was written at, for a conditional write.
+  string version = 3;
+}
+
+// SetState writes one value of an actor's state.
+message SetState {
+  StateScope scope = 1;
+  string state_key = 2;
+  bytes value = 3;
+
+  // Write only if the value is still at this version; unset writes
+  // whatever is there.
+  optional string expected_version = 4;
+}
+
+// StateWritten answers SetState.
+message StateWritten {
+  // The version the value is now at.
+  string version = 1;
+}
+
+// DeleteState deletes one value of an actor's state.
+message DeleteState {
+  StateScope scope = 1;
+  string state_key = 2;
+}
+
+// StateDeleted answers DeleteState.
+message StateDeleted {
+  // Whether the key held a value.
+  bool deleted = 1;
+}
+
+// ListStateKeys lists the keys of an actor's state.
+message ListStateKeys {
+  StateScope scope = 1;
+
+  // Only keys starting with this; empty lists every key.
+  string prefix = 2;
+}
+
+// StateKeys answers ListStateKeys.
+message StateKeys {
+  repeated string keys = 1;
+}
+
+// ============================================================================
+// Starting a host, and connecting
+// ============================================================================
+//
+// A language SDK that loads the host as a library through a C interface
+// (sdk-core's liborcher_core) passes its options as these messages' bytes,
+// so an option added later changes no function's signature. Every field is
+// optional: one left unset (zero, empty) takes the host's default.
+
+// ConnectOptions says where the engine is, and how to reach it.
+message ConnectOptions {
+  // The engine's URL, as http://host:port or https://host:port.
+  string url = 1;
+
+  // The namespace; empty is "default".
+  string namespace = 2;
+
+  // Sent as a bearer token on every call.
+  string api_key = 3;
+
+  // Sent on every call, for an engine serving several organizations.
+  string organization_id = 4;
+
+  // TLS beyond what an https URL gives by itself: a private authority, a
+  // client identity, or another server name.
+  Tls tls = 5;
+
+  // How long to wait for a connection.
+  google.protobuf.Duration connect_timeout = 6;
+
+  // The largest message sent or received, in bytes.
+  uint64 max_message_bytes = 7;
+
+  // Compresses or encrypts every payload before it leaves the worker or
+  // client, and opens it on the way back.
+  PayloadSeal payload_seal = 8;
+}
+
+// Tls configures TLS for the connection to the engine.
+message Tls {
+  // PEM of the authority to verify the engine against; empty uses the
+  // system's trust store.
+  bytes ca_cert = 1;
+
+  // PEM of the client certificate and its key, for mutual TLS.
+  bytes client_cert = 2;
+  bytes client_key = 3;
+
+  // The name to verify the engine's certificate against, instead of the
+  // URL's host.
+  string domain_name = 4;
+}
+
+// PayloadSeal compresses and encrypts payloads (AES-256-GCM).
+message PayloadSeal {
+  // The 32-byte key new payloads are encrypted with; empty encrypts nothing.
+  bytes encryption_key = 1;
+
+  // The id stored with each payload encrypted with encryption_key.
+  string key_id = 2;
+
+  // Keys no longer used to encrypt, by id, to open payloads they sealed.
+  map<string, bytes> decryption_keys = 3;
+
+  PayloadCompression compression = 4;
+}
+
+// PayloadCompression is how payloads are compressed before they are sealed.
+enum PayloadCompression {
+  PAYLOAD_COMPRESSION_NONE = 0;
+  PAYLOAD_COMPRESSION_GZIP = 1;
+}
+
+// HostOptions says what a worker host runs, and how.
+message HostOptions {
+  ConnectOptions connection = 1;
+
+  // The task queue the worker serves.
+  string task_queue = 2;
+
+  // The worker's name as the engine shows it; empty is made from the
+  // host name and process id.
+  string identity = 3;
+
+  // The release the worker's code belongs to.
+  string version_id = 4;
+
+  // The language SDK, reported to the engine.
+  string sdk_name = 5;
+  string sdk_version = 6;
+
+  // What the worker runs.
+  repeated string workflow_types = 7;
+  repeated string task_types = 8;
+  repeated ActorHandler actor_handlers = 9;
+
+  // How many of each it runs at once.
+  uint32 max_concurrent_workflows = 10;
+  uint32 max_concurrent_tasks = 11;
+  uint32 max_concurrent_actor_operations = 12;
+
+  // How many polls each driver keeps open, on the polling transport.
+  uint32 workflow_pollers = 13;
+  uint32 task_pollers = 14;
+  uint32 actor_pollers = 15;
+
+  // How often the worker tells the engine it is alive.
+  google.protobuf.Duration heartbeat_interval = 16;
+
+  // How many task sessions the worker holds at once.
+  uint32 max_sessions = 17;
+
+  // How long shutdown waits for work in hand to finish.
+  google.protobuf.Duration shutdown_grace = 18;
+
+  // The worker protocol version the SDK's workflow code speaks.
+  uint32 protocol_version = 19;
+
+  // The step-id schemes the SDK's workflow code can replay.
+  repeated orcher.kernel.v1.StepIdScheme step_ids = 20;
+
+  // One budget that workflow activations, tasks and actor operations share;
+  // unset limits each by its own concurrency alone.
+  WorkBudget work_budget = 21;
+
+  // The load over which the worker stops claiming new work; unset never
+  // holds it back.
+  PressureLimits pressure_limits = 22;
+
+  // How the worker receives its workflow activations and tasks.
+  Transport transport = 23;
+
+  // How many runs the language SDK keeps suspended between activations;
+  // 0 keeps none.
+  uint32 max_live_runs = 24;
+
+  // Whether the kernel holds those runs, rather than the language.
+  bool kernel_holds_live_runs = 25;
+
+  // Whether the SDK runs verify activations (replay checks of a new
+  // release).
+  bool verify_activations = 26;
+}
+
+// ActorHandler is one operation a worker runs for an actor type.
+message ActorHandler {
+  string actor_name = 1;
+  string operation = 2;
+  ActorMode mode = 3;
+}
+
+// WorkBudget is a budget of units that a worker's work shares.
+message WorkBudget {
+  uint32 units = 1;
+
+  // Units one of each takes; 0 is one.
+  uint32 workflow_weight = 2;
+  uint32 task_weight = 3;
+  uint32 actor_weight = 4;
+}
+
+// PressureLimits are the limits over which a worker stops claiming work.
+// A limit left unset is not checked.
+message PressureLimits {
+  // The language runtime's event-loop delay, as the SDK reports it.
+  google.protobuf.Duration max_loop_delay = 1;
+
+  // The language runtime's queue depth, as the SDK reports it.
+  uint32 max_queue_depth = 2;
+
+  // The process's resident memory.
+  uint64 max_memory_bytes = 3;
+
+  // The process's share of the machine's CPU, from 0 to 1.
+  double max_cpu = 4;
+}
+
+// Transport is how a worker receives its work.
+enum Transport {
+  // Long-polls the engine. The default.
+  TRANSPORT_POLL = 0;
+
+  // One WorkerSession stream on which the engine pushes work; polls
+  // instead where the engine does not serve it.
+  TRANSPORT_STREAM = 1;
+}
