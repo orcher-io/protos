@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.0](https://github.com/orcher-io/protos/compare/v0.34.0...v0.35.0) (2026-12-22)
+
+
+### Features
+
+* **host:** add host and connect options and actor state messages ([#104](https://github.com/orcher-io/protos/issues/104)) ([31fac85](https://github.com/orcher-io/protos/commit/31fac8517241596103a21270b5c104903d5e0a39))
+
 ## [0.34.0](https://github.com/orcher-io/protos/compare/v0.33.0...v0.34.0) (2026-12-22)
 
 
