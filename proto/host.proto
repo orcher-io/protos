@@ -113,8 +113,19 @@ message TaskUsage {
   // Why the model stopped, as the provider names it.
   string finish_reason = 3;
 
-  // What the attempt cost, in millionths of a US dollar.
-  uint64 cost_micro_usd = 4;
+  // Deprecated: use cost_micros and currency. What the attempt cost, in
+  // millionths of a US dollar. Read as cost_micros with currency "USD" when
+  // cost_micros is 0.
+  uint64 cost_micro_usd = 4 [deprecated = true];
+
+  // What the attempt cost, in millionths of the currency's main unit: 4100
+  // with currency "USD" is $0.0041. 0: not known.
+  uint64 cost_micros = 5;
+
+  // The ISO 4217 code of the cost's currency, for example "USD" or "EUR":
+  // three upper-case letters. Required when cost_micros is set; the engine
+  // refuses a cost without one.
+  string currency = 6;
 }
 
 // ============================================================================
