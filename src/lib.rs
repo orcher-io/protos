@@ -11,6 +11,7 @@
 //! - **QueryService**: API for listing, searching and inspecting workflow executions
 //! - **ActorService**: actors, stateful objects addressed by type and key
 //! - **WorkerService**: worker registration, heartbeats and deregistration
+//! - **WorkerSession**: the stream transport: work pushed against worker credits, beside polling
 //! - **NamespaceService**: namespace management
 //! - **ReleaseService**: which release takes new work, and release checks
 //! - **PayloadService**: payloads too large to travel inline, stored outside the journal
