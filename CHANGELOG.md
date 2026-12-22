@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/orcher-io/protos/compare/v0.33.0...v0.34.0) (2026-12-22)
+
+
+### Features
+
+* add WorkerSession, a stream transport that pushes work against worker credits ([#102](https://github.com/orcher-io/protos/issues/102)) ([b9f3aaa](https://github.com/orcher-io/protos/commit/b9f3aaa6d862a6fa7e33a1082dd335fc3c7a104a))
+
 ## [0.33.0](https://github.com/orcher-io/protos/compare/v0.32.0...v0.33.0) (2026-12-22)
 
 
