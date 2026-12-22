@@ -118,6 +118,58 @@ message TaskUsage {
 }
 
 // ============================================================================
+// Streams
+// ============================================================================
+
+// StreamAppend is a running task or actor operation writing chunks to its
+// streams: a task to its workflow run's, an actor operation to its actor
+// instance's. Only an exclusive actor operation may write. The host numbers
+// the chunks for the engine, per attempt and per stream, so a write it sends
+// again is never stored twice; the language sends each chunk once.
+message StreamAppend {
+  // Who writes. Exactly one is set.
+  oneof writer {
+    // The task attempt, as its assignment named it.
+    bytes task_token = 1;
+
+    // The actor operation, as it was delivered.
+    ActorOperationRef actor_operation = 2;
+  }
+
+  // The chunks, in order. Chunks for different streams may be mixed.
+  repeated StreamChunk chunks = 3;
+}
+
+// ActorOperationRef names an actor operation the language is running.
+message ActorOperationRef {
+  // As ActorOperation.operation_id.
+  string operation_id = 1;
+
+  // As ActorOperation.execution_id.
+  string execution_id = 2;
+}
+
+// StreamChunk is one chunk to write.
+message StreamChunk {
+  // The stream's name. Empty: the stream named "default". A stream is
+  // created by its first chunk.
+  string stream = 1;
+
+  // The chunk's content.
+  orcher.kernel.v1.Payload data = 2;
+}
+
+// StreamAppended is what a StreamAppend got.
+message StreamAppended {
+  // Each chunk's offset in its stream, in the order they were written.
+  repeated uint64 offsets = 1;
+
+  // The task has been asked to cancel: it should stop and report, as a
+  // HeartbeatAnswer would say. Always false for an actor operation.
+  bool cancel_requested = 2;
+}
+
+// ============================================================================
 // Actors
 // ============================================================================
 
