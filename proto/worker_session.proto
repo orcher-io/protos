@@ -1,0 +1,466 @@
+syntax = "proto3";
+
+package orcher.v1;
+
+import "google/protobuf/duration.proto";
+import "actor_service.proto";
+import "execution_service.proto";
+import "types.proto";
+import "worker_service.proto";
+
+// WorkerSession is the stream transport for workers: one long-lived,
+// two-way stream per worker process and namespace, over which the engine
+// pushes work up to the credits the worker grants, and the worker reports
+// outcomes, heartbeats and releases.
+//
+// It is a second door onto the same delivery as ExecutionService and
+// ActorService polling, never a replacement for it. Polling stays fully
+// supported, and a worker chooses per process which transport it uses. Both
+// may serve the same queue at once, and the guarantees are the same on
+// both: a work item is claimed by one worker at a time, its claim is kept
+// by the same terms and released by the same rules, and its outcome is
+// applied by the same handler as the call of the same name.
+//
+// An engine that does not serve this service answers Open with
+// UNIMPLEMENTED. A worker that meets that, or whose stream keeps failing,
+// falls back to polling.
+service WorkerSession {
+  // Open opens a session. The worker's first message must be `hello`; the
+  // engine answers it with `accepted` before anything else, or ends the
+  // stream with an error status (INVALID_ARGUMENT for a malformed hello,
+  // PERMISSION_DENIED for a namespace or queue the credential may not use,
+  // FAILED_PRECONDITION for a session_version the engine does not speak).
+  //
+  // Credits are the only flow control. The engine never pushes more items
+  // of a kind and queue than the worker has granted credit for, and each
+  // item pushed uses one credit. Finishing an item does not give its credit
+  // back: the worker grants again when it has room. A worker that grants
+  // nothing receives nothing, and stays connected at no cost.
+  //
+  // Delivery is directed: each ready item goes to one session with credit,
+  // chosen by the engine, instead of being raced for by every waiting
+  // worker. A workflow run whose code a session holds live (see
+  // HeldWork) is sent to that session while it has credit.
+  //
+  // The stream is the session's liveness. When it ends, the engine treats
+  // the worker as gone, and the claims the session held are released once
+  // its resume window (SessionAccepted.resume_window) has passed, unless a
+  // new session of the same worker process resumes them first.
+  rpc Open(stream WorkerMessage) returns (stream EngineMessage);
+}
+
+// ============================================================================
+// Worker -> Engine
+// ============================================================================
+
+// WorkerMessage is one message from the worker on its session.
+message WorkerMessage {
+  // Set by the worker on a message it wants answered, and unique among the
+  // session's unanswered messages; the engine answers it with a SessionReply
+  // carrying the same id. 0 means no answer is wanted. Messages that are
+  // never answered (hello, credits, held, ping) ignore it.
+  uint64 request_id = 1;
+
+  oneof message {
+    // Opens the session. Sent first, once.
+    SessionHello hello = 2;
+
+    // Grants or withdraws credits.
+    GrantCredits credits = 3;
+
+    // The runs and actor instances this worker holds live changed.
+    HeldWork held = 4;
+
+    // Asks the engine to answer with a pong, to check the stream is alive
+    // through proxies that do not pass HTTP/2 pings.
+    Ping ping = 5;
+
+    // The worker is shutting down: the engine sends it no more work, as
+    // ExecutionService.ShutdownWorker does for polls. It may still finish,
+    // fail or release what it holds, and then ends the stream.
+    Drain drain = 6;
+
+    // Current load, for the dashboard, as WorkerService.WorkerHeartbeat
+    // reports it.
+    WorkerLoadMetrics load = 7;
+
+    // Workflow outcomes. Each is the request of the ExecutionService call
+    // of the same name and is handled as that call is. Its namespace and
+    // identity fields may be left empty, and are then the session's; when
+    // set, they must match the session's, or the message is refused with
+    // INVALID_ARGUMENT.
+    CompleteWorkflowExecutionRequest complete_workflow = 10;
+    FailWorkflowExecutionRequest fail_workflow = 11;
+    ReleaseWorkflowExecutionRequest release_workflow = 12;
+    CheckpointWorkflowExecutionRequest checkpoint_workflows = 13;
+    RespondQueryTaskRequest respond_query = 14;
+    RespondUpdateTaskRequest respond_update = 15;
+    RecordReplayVerdictRequest replay_verdict = 16;
+
+    // Task outcomes, handled as the ExecutionService calls of the same name.
+    CompleteTaskExecutionRequest complete_task = 20;
+    FailTaskExecutionRequest fail_task = 21;
+    CancelTaskExecutionRequest cancel_task = 22;
+    RecordTaskHeartbeatsRequest task_heartbeats = 23;
+    AppendRunStreamRequest append_stream = 24;
+
+    // Hands back a task without spending an attempt.
+    ReleaseTask release_task = 25;
+
+    // Actor operations, handled as the ActorService calls of the same name.
+    // Their service_id may be left empty, and is then the session's
+    // worker_instance_id.
+    CompleteActorOperationRequest complete_actor_operation = 30;
+    GetStateRequest get_state = 31;
+    SetStateRequest set_state = 32;
+    DeleteStateRequest delete_state = 33;
+    ListStateKeysRequest list_state_keys = 34;
+
+    // Hands back an actor operation without running it.
+    ReleaseActorOperation release_actor_operation = 35;
+  }
+}
+
+// SessionHello opens a session: who the worker is, what it runs, and what
+// it can do. It carries what a poll and a worker registration carry today,
+// once for the life of the session instead of on every call.
+message SessionHello {
+  // The session protocol version the worker speaks. 1 is this version. The
+  // engine refuses a version it does not speak, and never sends a message
+  // kind the worker's version does not know.
+  uint32 session_version = 1;
+
+  // Namespace the session works in. Empty means "default".
+  string namespace = 2;
+
+  // Human-readable worker identity, as sent on polls today.
+  string identity = 3;
+
+  // Identifies this worker process, as distinct from any other under the
+  // same identity: the value sent as worker_instance_id on polls and as
+  // service_id on registration. Required.
+  string worker_instance_id = 4;
+
+  // Opaque identifier for the code release this worker runs; see
+  // PollWorkflowExecutionRequest.version_id. Empty: none declared.
+  string version_id = 5;
+
+  // The workflow and task types this worker runs, its concurrency limits
+  // and its worker protocol version, as registered with
+  // WorkerService.RegisterWorker. The session is the registration: a stream
+  // worker does not also call RegisterWorker.
+  WorkerCapabilities capabilities = 6;
+
+  // The actor handlers this worker provides, as registered with
+  // ActorService.RegisterHandlers.
+  repeated ActorHandler actor_handlers = 7;
+
+  // What the worker does with workflow activations, each as the poll field
+  // of the same name declares it (PollWorkflowExecutionRequest).
+  repeated StepIdScheme supported_step_ids = 8;
+  bool history_cached = 9;
+  bool verify_activations = 10;
+  bool renews_claims = 11;
+  bool candidate_activations = 12;
+
+  // What the worker does with tasks; see TaskCapabilities.
+  TaskCapabilities task_capabilities = 13;
+
+  // Additional metadata (SDK version, host info), as registered today.
+  map<string, string> metadata = 14;
+
+  // The session_id of an earlier session of this same worker process
+  // (worker_instance_id) whose stream dropped. If its resume window has not
+  // passed, the claims it held move to this session, and the worker keeps
+  // running and completes them as if nothing happened. Empty: a new session.
+  string resume_session_id = 15;
+}
+
+// WorkKind is a kind of work a credit is for.
+enum WorkKind {
+  WORK_KIND_UNSPECIFIED = 0;
+
+  // Workflow activations.
+  WORK_KIND_WORKFLOW_ACTIVATION = 1;
+
+  // Tasks.
+  WORK_KIND_TASK = 2;
+
+  // Actor operations.
+  WORK_KIND_ACTOR_OPERATION = 3;
+}
+
+// GrantCredits changes how many items the engine may push to this session.
+message GrantCredits {
+  // One change per kind of work and queue. Changes to different kinds or
+  // queues are independent.
+  repeated Credit credits = 1;
+}
+
+// Credit is one change to the credit of one kind of work on one queue.
+message Credit {
+  // The kind of work.
+  WorkKind kind = 1;
+
+  // The task queue, for workflow activations and tasks. Empty for actor
+  // operations, whose credit covers every handler the session declared.
+  string task_queue = 2;
+
+  // Items added to the credit: the engine may push this many more.
+  uint32 grant = 3;
+
+  // Items taken back from the credit, for a worker that has less room than
+  // it granted (it is draining, or short of memory). Only credit not yet
+  // used is taken back; items already pushed, or on their way, are the
+  // worker's to run or release. Applied before grant.
+  uint32 withdraw = 4;
+
+  // Workflow activations only: push only activations of runs this session
+  // holds live (HeldWork), and leave every other run for a worker with room,
+  // as PollWorkflowExecutionRequest.only_held_runs does. Applies to the
+  // whole credit of the queue until a later Credit for it changes it.
+  bool held_runs_only = 5;
+
+  // With held_runs_only: also push a run not held whose journal has at most
+  // this many entries; see HeldRuns.or_journal_up_to.
+  uint32 or_journal_up_to = 6;
+}
+
+// HeldWork reports changes to what this worker holds live between
+// activations: workflow runs whose code it can continue without replaying
+// their journals, and actor instances whose state it holds in memory. The
+// engine prefers this session for their next activation or operation.
+message HeldWork {
+  // Runs (PollWorkflowExecutionResponse.execution_id) now held.
+  repeated string runs_held = 1;
+
+  // Runs no longer held: evicted, or finished.
+  repeated string runs_dropped = 2;
+
+  // Actor instances whose state is now held.
+  repeated ActorInstanceRef instances_held = 3;
+
+  // Actor instances no longer held.
+  repeated ActorInstanceRef instances_dropped = 4;
+
+  // Set: forget every run and instance reported before, and take the lists
+  // above as the whole of what is held. A worker sends it when it resumes a
+  // session, or whenever its own count and the engine's may differ.
+  bool replace = 5;
+}
+
+// ActorInstanceRef names an actor instance.
+message ActorInstanceRef {
+  // Actor type name.
+  string actor_name = 1;
+
+  // Instance key.
+  string key = 2;
+}
+
+// Ping asks the engine for a pong.
+message Ping {
+  // Echoed back in the pong.
+  uint64 nonce = 1;
+}
+
+// Drain announces that the worker is shutting down.
+message Drain {
+  // Why, for the dashboard (for example "deploy" or "scale-in").
+  string reason = 1;
+}
+
+// ReleaseTask hands back a task this session was pushed but will not run,
+// typically because it is shutting down. The task is offered to another
+// worker at once, and the attempt is not counted: its retry policy and
+// timeouts are as if it had never been handed out. Releasing a task that
+// has completed, failed or been handed elsewhere is acknowledged and does
+// nothing.
+message ReleaseTask {
+  // The task's token, from PollTaskExecutionResponse.task_token.
+  bytes task_token = 1;
+
+  // Why, for the dashboard.
+  string reason = 2;
+}
+
+// ReleaseActorOperation hands back an actor operation this session was
+// pushed but has not started, so another worker runs it at once. An
+// operation that has started, by reading or writing state or appending to a
+// stream, cannot be released: the release is refused with
+// FAILED_PRECONDITION, and the worker completes it instead.
+message ReleaseActorOperation {
+  // From ActorOperation.operation_id.
+  string operation_id = 1;
+
+  // From ActorOperation.execution_id.
+  string execution_id = 2;
+
+  // Why, for the dashboard.
+  string reason = 3;
+}
+
+// ============================================================================
+// Engine -> Worker
+// ============================================================================
+
+// EngineMessage is one message from the engine on a session.
+message EngineMessage {
+  oneof message {
+    // Answers the hello.
+    SessionAccepted accepted = 1;
+
+    // Answers a worker message that set request_id.
+    SessionReply reply = 2;
+
+    // A workflow activation, as a poll would carry it. Uses one credit of
+    // its queue.
+    PollWorkflowExecutionResponse activation = 3;
+
+    // A task, as a poll would carry it. Uses one credit of its queue.
+    PollTaskExecutionResponse task = 4;
+
+    // An actor operation, as a poll would carry it. Uses one actor credit.
+    ActorOperation actor_operation = 5;
+
+    // Cancellation of a running task has been requested. Sent as soon as it
+    // is, instead of on the task's next heartbeat.
+    CancelRequested cancel = 6;
+
+    // The engine no longer routes these runs or instances to this session;
+    // the worker should drop them.
+    Evict evict = 7;
+
+    // Work is waiting on a queue this session serves but has no credit for.
+    // For a worker that hibernates with zero credit.
+    Wake wake = 8;
+
+    // The engine asks the worker to drain: grant nothing more, finish or
+    // release what it holds, and end the stream (for example the engine is
+    // shutting down, or the session is being moved to another engine).
+    DrainRequested drain = 9;
+
+    // Answers a ping.
+    Pong pong = 10;
+  }
+}
+
+// SessionAccepted answers a hello.
+message SessionAccepted {
+  // The session's id. A worker that reconnects sends it as
+  // SessionHello.resume_session_id to keep its claims.
+  string session_id = 1;
+
+  // True if the hello resumed an earlier session and its claims moved to
+  // this one. False for a new session, or when the earlier one could not be
+  // resumed (its window had passed): the worker then drops what it held of
+  // it, since the engine has released those claims.
+  bool resumed = 2;
+
+  // How long the engine keeps this session's claims after its stream drops
+  // before releasing them. A queue may configure its own; this is the
+  // engine's default.
+  google.protobuf.Duration resume_window = 3;
+
+  // How often the worker should send something, a ping if nothing else,
+  // when the stream is otherwise idle.
+  google.protobuf.Duration keepalive_interval = 4;
+
+  // The session protocol version the engine speaks on this session: the
+  // worker's own, or lower.
+  uint32 session_version = 5;
+}
+
+// SessionReply answers a worker message that set request_id.
+message SessionReply {
+  // The request_id of the message answered.
+  uint64 request_id = 1;
+
+  // Set when the message was refused; the answer is then unset. Codes are
+  // gRPC status codes, as the call of the same name would return them.
+  SessionError error = 2;
+
+  // The answer, as the call of the same name would return it. Unset for a
+  // message whose call answers nothing, and for credits and drain.
+  oneof answer {
+    CompleteWorkflowExecutionResponse complete_workflow = 10;
+    FailWorkflowExecutionResponse fail_workflow = 11;
+    ReleaseWorkflowExecutionResponse release_workflow = 12;
+    CheckpointWorkflowExecutionResponse checkpoint_workflows = 13;
+    RespondQueryTaskResponse respond_query = 14;
+    RespondUpdateTaskResponse respond_update = 15;
+    RecordReplayVerdictResponse replay_verdict = 16;
+    CompleteTaskExecutionResponse complete_task = 20;
+    FailTaskExecutionResponse fail_task = 21;
+    CancelTaskExecutionResponse cancel_task = 22;
+    RecordTaskHeartbeatsResponse task_heartbeats = 23;
+    AppendRunStreamResponse append_stream = 24;
+    CompleteActorOperationResponse complete_actor_operation = 30;
+    GetStateResponse get_state = 31;
+    SetStateResponse set_state = 32;
+    DeleteStateResponse delete_state = 33;
+    ListStateKeysResponse list_state_keys = 34;
+  }
+}
+
+// SessionError is a refusal of one message. The session stays open.
+message SessionError {
+  // The gRPC status code (for example 5 for NOT_FOUND, 9 for
+  // FAILED_PRECONDITION).
+  uint32 code = 1;
+
+  // What went wrong.
+  string message = 2;
+}
+
+// CancelRequested tells the worker an item it runs should stop.
+message CancelRequested {
+  oneof target {
+    // A task, by PollTaskExecutionResponse.task_token.
+    bytes task_token = 1;
+
+    // An actor operation, by ActorOperation.operation_id.
+    string actor_operation_id = 2;
+  }
+
+  // Why, when the requester said.
+  string reason = 3;
+}
+
+// Evict names runs and actor instances the engine no longer routes to this
+// session: the run moved to another worker or release, or the actor
+// instance moved to another owning engine. The worker drops them; their
+// next activation, wherever it lands, carries the whole journal or state.
+message Evict {
+  // Runs, by execution_id.
+  repeated string runs = 1;
+
+  // Actor instances.
+  repeated ActorInstanceRef instances = 2;
+}
+
+// Wake tells a session with no credit that work is waiting for it.
+message Wake {
+  // The kind of work waiting.
+  WorkKind kind = 1;
+
+  // The queue it waits on; empty for actor operations.
+  string task_queue = 2;
+}
+
+// DrainRequested asks the worker to drain.
+message DrainRequested {
+  // How long the engine waits for the stream to end before it closes it.
+  // Claims still held then are kept for the resume window as for any
+  // dropped stream.
+  google.protobuf.Duration deadline = 1;
+
+  // Why, for logs.
+  string reason = 2;
+}
+
+// Pong answers a ping.
+message Pong {
+  // The ping's nonce.
+  uint64 nonce = 1;
+}
