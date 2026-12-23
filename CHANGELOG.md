@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0](https://github.com/orcher-io/protos/compare/v0.35.0...v0.36.0) (2026-12-23)
+
+
+### Features
+
+* **actor:** add DeregisterHandlers and a registration id on actor polls ([#107](https://github.com/orcher-io/protos/issues/107)) ([b9b866c](https://github.com/orcher-io/protos/commit/b9b866c08ccd673f2dab040fc20c795c9369c2ee))
+
 ## [0.35.0](https://github.com/orcher-io/protos/compare/v0.34.0...v0.35.0) (2026-12-22)
 
 
