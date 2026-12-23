@@ -1,5 +1,6 @@
-//! A service that shuts down ends its handler registration, and its polls
-//! name the registration they are made under.
+//! Actor service requests: a service that shuts down ends its handler
+//! registration, polls name their registration, and every request names its
+//! namespace.
 
 use orcher_proto::orcher::v1 as api;
 use orcher_proto::prost::Message;
@@ -12,6 +13,7 @@ fn polls_and_deregistrations_name_a_registration() {
         max_operations: 4,
         timeout_ms: 30_000,
         registration_id: "reg-1".into(),
+        namespace: "staging".into(),
     };
     assert_eq!(
         api::PollActorOperationRequest::decode(poll.encode_to_vec().as_slice()).unwrap(),
@@ -21,6 +23,7 @@ fn polls_and_deregistrations_name_a_registration() {
     let deregister = api::DeregisterHandlersRequest {
         service_id: "billing".into(),
         registration_id: "reg-1".into(),
+        namespace: "staging".into(),
     };
     assert_eq!(
         api::DeregisterHandlersRequest::decode(deregister.encode_to_vec().as_slice()).unwrap(),
@@ -45,4 +48,44 @@ fn an_older_poll_names_no_registration() {
     };
     let decoded = api::PollActorOperationRequest::decode(older.encode_to_vec().as_slice()).unwrap();
     assert!(decoded.registration_id.is_empty());
+}
+
+/// Every actor request names the namespace its instance or worker is in; an
+/// older one names none, which means "default".
+#[test]
+fn actor_requests_name_a_namespace() {
+    let invoke = api::InvokeOperationRequest {
+        actor_name: "Ledger".into(),
+        key: "account-1".into(),
+        operation: "post".into(),
+        namespace: "staging".into(),
+        ..Default::default()
+    };
+    assert_eq!(
+        api::InvokeOperationRequest::decode(invoke.encode_to_vec().as_slice()).unwrap(),
+        invoke
+    );
+    let register = api::RegisterHandlersRequest {
+        service_id: "billing".into(),
+        namespace: "staging".into(),
+        ..Default::default()
+    };
+    assert_eq!(
+        api::RegisterHandlersRequest::decode(register.encode_to_vec().as_slice())
+            .unwrap()
+            .namespace,
+        "staging"
+    );
+    let older = api::GetStateRequest {
+        actor_name: "Ledger".into(),
+        key: "account-1".into(),
+        state_key: "balance".into(),
+        ..Default::default()
+    };
+    assert!(
+        api::GetStateRequest::decode(older.encode_to_vec().as_slice())
+            .unwrap()
+            .namespace
+            .is_empty()
+    );
 }

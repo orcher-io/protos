@@ -1079,7 +1079,7 @@ message RespondUpdateTaskResponse {
 // AppendRunStreamRequest appends chunks to the streams of a running task's
 // workflow run.
 message AppendRunStreamRequest {
-  // Namespace of the task.
+  // Namespace of the task, or of the actor instance when actor is set.
   string namespace = 1;
 
   // Identity of the service sending the chunks.
@@ -1095,9 +1095,8 @@ message AppendRunStreamRequest {
   repeated RunStreamAppend appends = 4;
 
   // Set instead of task_token by an actor operation, to append to the
-  // streams of the actor instance it runs on. namespace is not used then:
-  // actor instances belong to the caller's organization, as every actor
-  // call does.
+  // streams of the actor instance it runs on, in namespace (empty means
+  // "default"), within the caller's organization.
   ActorWriter actor = 5;
 }
 

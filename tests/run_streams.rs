@@ -139,6 +139,7 @@ fn an_actor_stream_read_round_trips() {
             nanos: 0,
         }),
         operation_id: "node-a.6f1c".into(),
+        namespace: "staging".into(),
     };
     assert_eq!(
         api::ReadActorStreamRequest::decode(request.encode_to_vec().as_slice()).unwrap(),
