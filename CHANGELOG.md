@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0](https://github.com/orcher-io/protos/compare/v0.36.0...v0.37.0) (2026-12-23)
+
+
+### Features
+
+* **actor:** name the namespace on every actor request ([#109](https://github.com/orcher-io/protos/issues/109)) ([0a17b75](https://github.com/orcher-io/protos/commit/0a17b751c0c75906319f12b51b526e7684b39965))
+
 ## [0.36.0](https://github.com/orcher-io/protos/compare/v0.35.0...v0.36.0) (2026-12-23)
 
 
