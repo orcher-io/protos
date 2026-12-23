@@ -96,6 +96,11 @@ message PollActorOperationRequest {
   // Empty means the poll names none, and is served while the service is
   // registered.
   string registration_id = 4;
+
+  // The namespace the service polls in. It is handed only operations invoked in that namespace.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 5;
 }
 
 // PollActorOperationResponse carries the operations to run.
@@ -215,6 +220,11 @@ message GetStateRequest {
 
   // Execution ID, for tracing.
   string execution_id = 4;
+
+  // The namespace the actor instance is in.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 5;
 }
 
 // GetStateResponse carries the state value.
@@ -260,6 +270,11 @@ message SetStateRequest {
   // operation, which is refused only while shared operations are running on
   // the instance.
   string operation_id = 7;
+
+  // The namespace the actor instance is in.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 8;
 }
 
 // SetStateResponse reports the result of the write.
@@ -297,6 +312,11 @@ message DeleteStateRequest {
   // operation, which is refused only while shared operations are running on
   // the instance.
   string operation_id = 5;
+
+  // The namespace the actor instance is in.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 6;
 }
 
 // DeleteStateResponse reports the result of the delete.
@@ -321,6 +341,11 @@ message ListStateKeysRequest {
 
   // Optional: only keys starting with this prefix.
   string prefix = 4;
+
+  // The namespace the actor instance is in.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 5;
 }
 
 // ListStateKeysResponse carries the state keys.
@@ -359,6 +384,11 @@ message InvokeOperationRequest {
   // Dispatch priority of the operation among those waiting for the actor's
   // workers; higher first. 0, the default, is the lowest.
   uint32 priority = 8;
+
+  // The namespace the actor instance is in. Only services registered in that namespace run the operation.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 9;
 }
 
 // InvokeOperationResponse carries the outcome of the operation.
@@ -396,6 +426,11 @@ message RegisterHandlersRequest {
 
   // Service metadata.
   map<string, string> metadata = 3;
+
+  // The namespace the service runs actors in. A service id names one registration per namespace.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 4;
 }
 
 // ActorHandler is one actor operation a service can run.
@@ -439,6 +474,11 @@ message DeregisterHandlersRequest {
 
   // The registration to end, as RegisterHandlers returned it.
   string registration_id = 2;
+
+  // The namespace the registration was made in.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 3;
 }
 
 // DeregisterHandlersResponse says whether the registration was ended.
@@ -466,6 +506,11 @@ message HeartbeatRequest {
 
   // Current load metrics.
   WorkerMetrics metrics = 4;
+
+  // The namespace the registration was made in.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 5;
 }
 
 // HeartbeatResponse acknowledges the heartbeat.
@@ -540,6 +585,11 @@ message ReadActorStreamRequest {
   // Optional: return only chunks this operation appended, from offset on.
   // Empty returns every operation's chunks.
   string operation_id = 7;
+
+  // The namespace the actor instance is in.
+  // Actor instances, their state and their workers are kept apart by
+  // namespace, as workflows and tasks are. Empty means "default".
+  string namespace = 8;
 }
 
 // ReadActorStreamResponse returns chunks of an actor instance's stream.
