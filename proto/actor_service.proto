@@ -46,6 +46,13 @@ service ActorService {
   // Service -> Server: Heartbeat keeps a handler registration alive.
   rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
 
+  // Service -> Server: DeregisterHandlers ends a handler registration, for a
+  // service that is shutting down. The service's open polls end at once with
+  // no operations, the server hands it nothing more, and invokes no longer
+  // count it as a handler. Only the registration it names is ended: a notice
+  // from an older process never ends the registration of a newer one.
+  rpc DeregisterHandlers(DeregisterHandlersRequest) returns (DeregisterHandlersResponse);
+
   // Client -> Server: ReadActorStream reads chunks of an actor instance's
   // stream from an offset, for example the tokens of a model reply while the
   // operation that writes them runs. Operations append with
@@ -80,6 +87,15 @@ message PollActorOperationRequest {
 
   // How long to wait for work, in milliseconds.
   uint64 timeout_ms = 3;
+
+  // The registration the poll is made under, as RegisterHandlers returned
+  // it. A poll naming a registration that is no longer the service's current
+  // one, because it was deregistered or the service registered again, ends at
+  // once with no operations, and so does an open poll when its registration
+  // ends. That is not an error: the next poll names the current registration.
+  // Empty means the poll names none, and is served while the service is
+  // registered.
+  string registration_id = 4;
 }
 
 // PollActorOperationResponse carries the operations to run.
@@ -410,6 +426,27 @@ message RegisterHandlersResponse {
 
   // Error message, if not successful.
   string error_message = 4;
+}
+
+// ============================================================================
+// Deregister Handlers (Service -> Server)
+// ============================================================================
+
+// DeregisterHandlersRequest ends a handler registration.
+message DeregisterHandlersRequest {
+  // Service ID.
+  string service_id = 1;
+
+  // The registration to end, as RegisterHandlers returned it.
+  string registration_id = 2;
+}
+
+// DeregisterHandlersResponse says whether the registration was ended.
+message DeregisterHandlersResponse {
+  // True if the registration was the service's current one and has ended.
+  // False if it had already ended or been replaced; that registration is
+  // ended either way.
+  bool ended = 1;
 }
 
 // ============================================================================
