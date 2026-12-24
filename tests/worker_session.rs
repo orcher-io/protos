@@ -189,10 +189,19 @@ fn service_is_generated() {
 #[test]
 fn held_tasks_and_a_completions_worker_instance_round_trip() {
     roundtrip(&api::HeldWork {
-        tasks_held: vec![b"task-1".to_vec(), b"task-2".to_vec()],
+        tasks_held: Some(api::HeldTasks {
+            task_tokens: vec![b"task-1".to_vec(), b"task-2".to_vec()],
+        }),
         replace: true,
         ..Default::default()
     });
+    // A worker that lists no task says so, apart from one that says nothing.
+    roundtrip(&api::HeldWork {
+        tasks_held: Some(api::HeldTasks::default()),
+        replace: true,
+        ..Default::default()
+    });
+    assert!(api::HeldWork::default().tasks_held.is_none());
     let completion = api::CompleteWorkflowExecutionRequest {
         workflow_id: "w".into(),
         execution_id: "e".into(),

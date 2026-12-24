@@ -243,18 +243,26 @@ message HeldWork {
   // Actor instances no longer held.
   repeated ActorInstanceRef instances_dropped = 4;
 
-  // Task tokens (PollTaskExecutionResponse.task_token) the worker still
-  // holds: the tasks it is running, and those whose result it has sent and
-  // the engine has not yet acknowledged. With replace, the whole list: a task
-  // started under this worker_instance_id before the resume and not listed
-  // was lost on the way, and is offered again at once, its attempt not
-  // counted.
-  repeated bytes tasks_held = 6;
+  // The tasks the worker still holds. Unset says nothing about tasks, and
+  // nothing is released: a worker from before this field never sends it, and
+  // an empty list from it would read as holding none. Set with replace, the
+  // whole list: a task started under this worker_instance_id before the
+  // resume and not listed was lost on the way, and is offered again at once,
+  // its attempt not counted.
+  HeldTasks tasks_held = 6;
 
   // Set: forget every run and instance reported before, and take the lists
   // above as the whole of what is held. A worker sends it when it resumes a
   // session, or whenever its own count and the engine's may differ.
   bool replace = 5;
+}
+
+// HeldTasks lists the tasks a worker holds.
+message HeldTasks {
+  // Task tokens (PollTaskExecutionResponse.task_token): the tasks it is
+  // running, and those whose result it has sent and the engine has not yet
+  // acknowledged. Empty: it holds none.
+  repeated bytes task_tokens = 1;
 }
 
 // ActorInstanceRef names an actor instance.
