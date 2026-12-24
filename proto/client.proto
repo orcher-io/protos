@@ -157,6 +157,13 @@ enum WorkflowStatus {
   WORKFLOW_STATUS_TERMINATED = 5;
   WORKFLOW_STATUS_TIMED_OUT = 6;
   WORKFLOW_STATUS_RESTARTED_FRESH = 7;
+  // Terminal: the run was reset, and the workflow carries on in a new run.
+  WORKFLOW_STATUS_RESET = 8;
+  // Submitted and not yet claimed by a worker. Not terminal.
+  WORKFLOW_STATUS_PENDING = 9;
+  // The engine reported a status this client does not know. Neither terminal
+  // nor running. UNSPECIFIED, by contrast, means no status was given.
+  WORKFLOW_STATUS_UNKNOWN = 10;
 }
 
 // RetryPolicy is how a failed workflow run is retried, as a fresh run.
