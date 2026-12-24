@@ -58,3 +58,18 @@ fn a_call_and_its_answers_round_trip() {
         );
     }
 }
+
+/// A reset, a pending and an unknown status each have their own name and
+/// number, kept apart from UNSPECIFIED.
+#[test]
+fn a_reset_pending_or_unknown_status_is_named() {
+    for (status, name) in [
+        (client::WorkflowStatus::Reset, "WORKFLOW_STATUS_RESET"),
+        (client::WorkflowStatus::Pending, "WORKFLOW_STATUS_PENDING"),
+        (client::WorkflowStatus::Unknown, "WORKFLOW_STATUS_UNKNOWN"),
+    ] {
+        assert_eq!(status.as_str_name(), name);
+        assert_eq!(client::WorkflowStatus::try_from(status as i32), Ok(status));
+        assert_ne!(status, client::WorkflowStatus::Unspecified);
+    }
+}
