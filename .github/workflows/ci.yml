@@ -37,8 +37,11 @@ jobs:
 
   # Adding a field breaks Rust code that builds the message with a struct
   # literal. This builds the newest orcher-sdk-core, published and on main,
-  # against this change whenever its version requirement would take this
-  # version, so a change that would break it fails here and not for its users.
+  # against this change whenever its version requirement would take the
+  # version this change is released as, so a change that would break it fails
+  # here and not for its users. That version is release-please's: before 1.0, a
+  # feat or breaking commit since the last tag bumps the minor, anything else
+  # the patch.
   sdk-core:
     runs-on: ubuntu-latest
     strategy:
@@ -49,10 +52,32 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: protos
+          fetch-depth: 0
       - name: Install Rust
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
+      - name: Give this change the version it is released as
+        working-directory: protos
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          current=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          subjects=$(git log --format=%s "${last:+$last..}HEAD"; printf '%s\n' "$PR_TITLE")
+          IFS=. read -r major minor patch <<< "$current"
+          if [ "$last" != "v$current" ]; then
+            next=$current  # already bumped by the release pull request
+          elif [ "$major" = 0 ] && grep -qE '^[a-z]+(\([^)]*\))?!:|^feat(\(|:)|BREAKING CHANGE' <<< "$subjects"; then
+            next=0.$((minor + 1)).0
+          elif [ "$major" = 0 ]; then
+            next=0.$minor.$((patch + 1))
+          else
+            next=$current
+          fi
+          echo "orcher-proto $current is released as $next"
+          sed -i "0,/^version = \"$current\"/s//version = \"$next\"/" Cargo.toml
       - name: Fetch orcher-sdk-core (${{ matrix.sdk-core }})
         run: |
           if [ "${{ matrix.sdk-core }}" = main ]; then
