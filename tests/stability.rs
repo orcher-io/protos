@@ -14,9 +14,6 @@ const EXPERIMENTAL: &[&str] = &[
     "orcher.v1.ExecutionService.AppendRunStream",
     "orcher.v1.WorkflowService.ReadRunStream",
     "orcher.v1.ActorService.ReadActorStream",
-    "orcher.host.v1.StreamAppend",
-    "orcher.host.v1.StreamAppended",
-    "orcher.client.v1.ClientAnswer.stream_chunks",
 ];
 
 fn pool() -> DescriptorPool {

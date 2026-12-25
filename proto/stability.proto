@@ -14,6 +14,10 @@ import "google/protobuf/descriptor.proto";
 // the promise. Taking a mark off moves a feature inside; putting one on a
 // feature already inside is a breaking change.
 //
+// The promise covers the engine's API (the orcher.v1 services). The kernel,
+// host and client protocols between sdk-core and the language SDKs are
+// internal to the SDKs and carry no marks.
+//
 // The marks are machine-readable, so SDKs and docs can say which parts are
 // experimental, and tests/stability.rs lists them, so that a mark is added or
 // removed only on purpose.
