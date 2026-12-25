@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.39.0](https://github.com/orcher-io/protos/compare/v0.38.0...v0.39.0) (2026-12-25)
+
+
+### Features
+
+* **namespace:** add an optional retention_days that applies when set ([#116](https://github.com/orcher-io/protos/issues/116)) ([fcf31f5](https://github.com/orcher-io/protos/commit/fcf31f5b1a44e9632665f50e4115adef1a036455))
+
 ## [0.38.0](https://github.com/orcher-io/protos/compare/v0.37.0...v0.38.0) (2026-12-25)
 
 
