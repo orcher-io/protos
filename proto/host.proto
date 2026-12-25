@@ -13,6 +13,7 @@ syntax = "proto3";
 package orcher.host.v1;
 
 import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
 import "kernel.proto";
 
 // ============================================================================
@@ -384,6 +385,11 @@ message PayloadSeal {
   map<string, bytes> decryption_keys = 3;
 
   PayloadCompression compression = 4;
+
+  // The most the payloads of one message (an activation, a task, an actor
+  // operation) may open to in all, in bytes; a message over it is refused.
+  // 0 means sdk-core's default, 256 MiB.
+  uint64 max_opened_bytes = 5;
 }
 
 // PayloadCompression is how payloads are compressed before they are sealed.
@@ -504,4 +510,43 @@ enum Transport {
   // One WorkerSession stream on which the engine pushes work; polls
   // instead where the engine does not serve it.
   TRANSPORT_STREAM = 1;
+}
+
+// ============================================================================
+// Logs
+// ============================================================================
+
+// LogRecord is one log event of the host, handed to the language the way work
+// is, for it to write through its own logging. Without them a language whose
+// host runs in-process (Java, Go) sees none of the host's warnings.
+message LogRecord {
+  // How severe the event is.
+  LogLevel level = 1;
+
+  // Where it was logged: the tracing target, such as
+  // `orcher_sdk_core::worker::poll`.
+  string target = 2;
+
+  // The event's message.
+  string message = 3;
+
+  // The event's other fields, each as text.
+  map<string, string> fields = 4;
+
+  // When it was logged.
+  google.protobuf.Timestamp time = 5;
+
+  // How many records were dropped just before this one because the queue
+  // of records the language had not taken yet was full.
+  uint64 dropped_before = 6;
+}
+
+// LogLevel is a log event's severity, as tracing names it.
+enum LogLevel {
+  LOG_LEVEL_UNSPECIFIED = 0;
+  LOG_LEVEL_TRACE = 1;
+  LOG_LEVEL_DEBUG = 2;
+  LOG_LEVEL_INFO = 3;
+  LOG_LEVEL_WARN = 4;
+  LOG_LEVEL_ERROR = 5;
 }
