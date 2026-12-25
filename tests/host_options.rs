@@ -22,6 +22,7 @@ fn host_options_round_trip() {
                 key_id: "k2".into(),
                 decryption_keys: [("k1".to_string(), vec![1; 32])].into(),
                 compression: host::PayloadCompression::Gzip as i32,
+                max_opened_bytes: 64 << 20,
             }),
             ..Default::default()
         }),
