@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package orcher.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// The stability promise: from 1.0 the engine accepts every SDK release of
+// the last twelve months, and a change to this API keeps every earlier
+// client working (buf's WIRE_JSON rules check that for each change).
+//
+// What is marked experimental below is outside that promise. It may change
+// in a way that breaks a client, or go, in any minor release, and an SDK
+// must not use it unless its user opted in. Everything not marked is inside
+// the promise. Taking a mark off moves a feature inside; putting one on a
+// feature already inside is a breaking change.
+//
+// The promise covers the engine's API (the orcher.v1 services). The kernel,
+// host and client protocols between sdk-core and the language SDKs are
+// internal to the SDKs and carry no marks.
+//
+// The marks are machine-readable, so SDKs and docs can say which parts are
+// experimental, and tests/stability.rs lists them, so that a mark is added or
+// removed only on purpose.
+
+extend google.protobuf.ServiceOptions {
+  // Every RPC of the service is experimental.
+  bool experimental_service = 50100;
+}
+
+extend google.protobuf.MethodOptions {
+  // The RPC is experimental.
+  bool experimental_method = 50101;
+}
+
+extend google.protobuf.MessageOptions {
+  // The message is experimental, wherever it is used.
+  bool experimental_message = 50102;
+}
+
+extend google.protobuf.FieldOptions {
+  // The field is experimental; the rest of its message is not.
+  bool experimental_field = 50103;
+}

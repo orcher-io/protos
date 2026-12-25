@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package orcher.v1;
 
+import "stability.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "types.proto";
@@ -155,7 +156,9 @@ service ExecutionService {
   // that has completed or timed out, is refused with FAILED_PRECONDITION and
   // nothing is appended. Clients read actor streams with
   // ActorService.ReadActorStream.
-  rpc AppendRunStream(AppendRunStreamRequest) returns (AppendRunStreamResponse);
+  rpc AppendRunStream(AppendRunStreamRequest) returns (AppendRunStreamResponse) {
+    option (orcher.v1.experimental_method) = true;
+  }
 }
 
 // PollWorkflowExecutionRequest polls for workflow execution work.

@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package orcher.v1;
 
+import "stability.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/duration.proto";
 import "types.proto";
@@ -88,7 +89,9 @@ service WorkflowService {
   //
   // A run that does not exist is refused with NOT_FOUND. A stream that has
   // no chunk yet is not an error: it reads as empty.
-  rpc ReadRunStream(ReadRunStreamRequest) returns (ReadRunStreamResponse);
+  rpc ReadRunStream(ReadRunStreamRequest) returns (ReadRunStreamResponse) {
+    option (orcher.v1.experimental_method) = true;
+  }
 }
 
 // StartWorkflowRequest initiates a new workflow execution.
