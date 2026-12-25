@@ -555,3 +555,37 @@ enum LogLevel {
   LOG_LEVEL_WARN = 4;
   LOG_LEVEL_ERROR = 5;
 }
+
+// ReplayCheck is what replaying a recorded history found: every place the
+// workflow's code disagreed with it. Empty: the code replays the history.
+message ReplayCheck {
+  repeated ReplayViolation violations = 1;
+}
+
+// ReplayViolation is one place the workflow's code disagreed with a recorded
+// history, as sdk-core's replay check reports it.
+message ReplayViolation {
+  // What disagreed, for example "command_type" or "task_type". Text rather
+  // than an enum, so a kind added later reaches older SDKs as it is.
+  string kind = 1;
+
+  // How bad it is, for example "error" or "warning". Text for the same
+  // reason as kind.
+  string severity = 2;
+
+  // The history entry the code disagreed with; 0 when none (the code issued
+  // more than the history holds).
+  int64 event_id = 3;
+
+  // The step at that point in history. Empty: none.
+  string step_id = 4;
+
+  // What went wrong, as a person reads it.
+  string description = 5;
+
+  // The value history recorded. Empty: none.
+  string expected = 6;
+
+  // The value the code issued. Empty: none.
+  string actual = 7;
+}

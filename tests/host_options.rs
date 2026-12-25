@@ -76,3 +76,28 @@ fn a_write_without_an_expected_version_is_unconditional() {
     let decoded = host::SetState::decode(conditional.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded.expected_version, Some(String::new()));
 }
+
+/// A replay check's violations survive encoding, and an empty check means
+/// the code replays its history.
+#[test]
+fn a_replay_check_round_trips() {
+    let check = host::ReplayCheck {
+        violations: vec![host::ReplayViolation {
+            kind: "task_type".into(),
+            severity: "error".into(),
+            event_id: 7,
+            step_id: "task-2".into(),
+            description: "the code schedules `refund` where the history has `charge`".into(),
+            expected: "charge".into(),
+            actual: "refund".into(),
+        }],
+    };
+    assert_eq!(
+        host::ReplayCheck::decode(check.encode_to_vec().as_slice()).unwrap(),
+        check
+    );
+    assert!(host::ReplayCheck::decode(&[][..])
+        .unwrap()
+        .violations
+        .is_empty());
+}
