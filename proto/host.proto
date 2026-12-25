@@ -385,6 +385,11 @@ message PayloadSeal {
   map<string, bytes> decryption_keys = 3;
 
   PayloadCompression compression = 4;
+
+  // The most the payloads of one message (an activation, a task, an actor
+  // operation) may open to in all, in bytes; a message over it is refused.
+  // 0 means sdk-core's default, 256 MiB.
+  uint64 max_opened_bytes = 5;
 }
 
 // PayloadCompression is how payloads are compressed before they are sealed.
