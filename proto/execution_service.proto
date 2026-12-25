@@ -419,8 +419,17 @@ message PollWorkflowExecutionResponse {
   // is built on: the last entry of that journal. The worker reads the
   // entries after the last one `journal` carries, up to and including this
   // one, with ReadActivationJournal, and joins them before it replays; it
-  // releases the activation if it cannot. Sent only to a poll that set
-  // reads_journal_parts. 0: `journal` is all of it, as before this field.
+  // releases the activation if it cannot: the joined entry ids must rise
+  // one by one, with no gap, and end exactly at this one. Sent only to a poll
+  // that set reads_journal_parts. 0: `journal` is all of it, as before this
+  // field.
+  //
+  // The parts continue whatever `journal` is: the whole journal, or only the
+  // entries after history_after_entry_id for a run the worker keeps. `journal`
+  // may be empty when its first entry alone does not fit; the worker then
+  // reads from history_after_entry_id (0 for a whole journal). A single entry
+  // larger than the server's message limit is never split: the run fails
+  // with PayloadTooLarge, as before.
   int64 journal_end_entry_id = 24;
 }
 
