@@ -202,6 +202,20 @@ fn held_tasks_and_a_completions_worker_instance_round_trip() {
         ..Default::default()
     });
     assert!(api::HeldWork::default().tasks_held.is_none());
+    // And the activations it holds, apart from a run it keeps cached.
+    roundtrip(&api::HeldWork {
+        activations_held: Some(api::HeldActivations {
+            execution_ids: vec!["run-1".into()],
+        }),
+        replace: true,
+        ..Default::default()
+    });
+    roundtrip(&api::HeldWork {
+        activations_held: Some(api::HeldActivations::default()),
+        replace: true,
+        ..Default::default()
+    });
+    assert!(api::HeldWork::default().activations_held.is_none());
     let completion = api::CompleteWorkflowExecutionRequest {
         workflow_id: "w".into(),
         execution_id: "e".into(),
