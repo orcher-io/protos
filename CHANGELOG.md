@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.41.0](https://github.com/orcher-io/protos/compare/v0.40.0...v0.41.0) (2026-12-25)
+
+
+### Features
+
+* **host:** let a host refuse payloads that are not encrypted ([#123](https://github.com/orcher-io/protos/issues/123)) ([43814a9](https://github.com/orcher-io/protos/commit/43814a989ea5f74036f4eeec6552e29265c71b98))
+* mark the parts of the API outside the stability promise ([#122](https://github.com/orcher-io/protos/issues/122)) ([d822f43](https://github.com/orcher-io/protos/commit/d822f43fbc7ee8d9abc87bc528b026d11a34c594))
+* **namespace:** merge namespace settings by key ([#120](https://github.com/orcher-io/protos/issues/120)) ([4f40877](https://github.com/orcher-io/protos/commit/4f40877233663cb2971af517a52a529506a46b04))
+
 ## [0.40.0](https://github.com/orcher-io/protos/compare/v0.39.0...v0.40.0) (2026-12-25)
 
 
