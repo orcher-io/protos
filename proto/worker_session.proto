@@ -100,6 +100,7 @@ message WorkerMessage {
     RespondQueryTaskRequest respond_query = 14;
     RespondUpdateTaskRequest respond_update = 15;
     RecordReplayVerdictRequest replay_verdict = 16;
+    ReadActivationJournalRequest read_journal = 17;
 
     // Task outcomes, handled as the ExecutionService calls of the same name.
     CompleteTaskExecutionRequest complete_task = 20;
@@ -166,6 +167,7 @@ message SessionHello {
   bool verify_activations = 10;
   bool renews_claims = 11;
   bool candidate_activations = 12;
+  bool reads_journal_parts = 16;
 
   // What the worker does with tasks; see TaskCapabilities.
   TaskCapabilities task_capabilities = 13;
@@ -427,6 +429,7 @@ message SessionReply {
     RespondQueryTaskResponse respond_query = 14;
     RespondUpdateTaskResponse respond_update = 15;
     RecordReplayVerdictResponse replay_verdict = 16;
+    ReadActivationJournalResponse read_journal = 17;
     CompleteTaskExecutionResponse complete_task = 20;
     FailTaskExecutionResponse fail_task = 21;
     CancelTaskExecutionResponse cancel_task = 22;

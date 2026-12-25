@@ -95,6 +95,19 @@ service ExecutionService {
   // organization or namespace, is answered NOT_FOUND.
   rpc ReleaseWorkflowExecution(ReleaseWorkflowExecutionRequest) returns (ReleaseWorkflowExecutionResponse);
 
+  // ReadActivationJournal reads the rest of an activation's journal, for an
+  // activation whose poll response carried only its first part
+  // (journal_end_entry_id set). It answers the entries after after_entry_id,
+  // in order, up to max_bytes of them, and never past journal_end_entry_id:
+  // entries the run gets meanwhile belong to its next activation. The
+  // worker joins the parts into the whole journal before it replays it.
+  //
+  // Each call renews the activation's claim as a checkpoint does, so a long
+  // read does not lose it. A call for an activation that has since been
+  // completed, released or handed to another poll is refused with
+  // FAILED_PRECONDITION; one the caller cannot see, with NOT_FOUND.
+  rpc ReadActivationJournal(ReadActivationJournalRequest) returns (ReadActivationJournalResponse);
+
   // ShutdownWorker tells the server that the service with this identity is
   // shutting down. Its open polls, workflow and task alike, are answered at
   // once with no work, and the server stops handing out work to the polls it
@@ -254,6 +267,14 @@ message PollWorkflowExecutionRequest {
   // release. False, the default and every worker from before it: the worker
   // is sent runs bound to its own release, and unbound ones, as before.
   bool candidate_activations = 15;
+
+  // This worker reads an activation's journal in parts: when the whole
+  // journal would not fit in the poll response, it is sent the first part
+  // and journal_end_entry_id, and reads the rest with ReadActivationJournal
+  // before it replays. False, the default and every worker from before it:
+  // a run whose whole journal does not fit is failed with PayloadTooLarge,
+  // as before.
+  bool reads_journal_parts = 16;
 }
 
 // HeldRuns lists the runs a worker holds live.
@@ -393,6 +414,23 @@ message PollWorkflowExecutionResponse {
   // is handed to a worker of its own release straight away. Empty: the run is
   // bound to the worker's own release, or to none.
   string candidate_from = 23;
+
+  // Set when `journal` is only the first part of the journal this activation
+  // is built on: the last entry of that journal. The worker reads the
+  // entries after the last one `journal` carries, up to and including this
+  // one, with ReadActivationJournal, and joins them before it replays; it
+  // releases the activation if it cannot: the joined entry ids must rise
+  // one by one, with no gap, and end exactly at this one. Sent only to a poll
+  // that set reads_journal_parts. 0: `journal` is all of it, as before this
+  // field.
+  //
+  // The parts continue whatever `journal` is: the whole journal, or only the
+  // entries after history_after_entry_id for a run the worker keeps. `journal`
+  // may be empty when its first entry alone does not fit; the worker then
+  // reads from history_after_entry_id (0 for a whole journal). A single entry
+  // larger than the server's message limit is never split: the run fails
+  // with PayloadTooLarge, as before.
+  int64 journal_end_entry_id = 24;
 }
 
 // CompleteWorkflowExecutionRequest completes a workflow execution step.
@@ -1153,4 +1191,40 @@ message AppendRunStreamResponse {
   // itself canceled, as RecordTaskHeartbeatResponse would tell it. Always
   // false for an actor operation.
   bool cancel_requested = 2;
+}
+
+// ReadActivationJournalRequest names an activation, as a checkpoint does,
+// and the part of its journal to read.
+message ReadActivationJournalRequest {
+  // Namespace of the activation.
+  string namespace = 1;
+  // Identity of the service, as it sends it on its polls and completions.
+  string identity = 2;
+  // The process holding the activation, as it sends worker_instance_id on
+  // its polls.
+  string worker_instance_id = 3;
+  // Workflow execution identifiers, as the poll response carried them.
+  string workflow_id = 4;
+  string execution_id = 5;
+  // The stream_entry_id the poll response carried, sent back unchanged: it
+  // names the activation.
+  string stream_entry_id = 6;
+  // Read the entries after this one: the last entry the worker already has.
+  int64 after_entry_id = 7;
+  // The most bytes of entries to answer with. The server answers at least
+  // one entry, and caps this at its own message limit. 0: the server's own
+  // page size.
+  uint64 max_bytes = 8;
+}
+
+// ReadActivationJournalResponse is one part of an activation's journal.
+message ReadActivationJournalResponse {
+  // The entries after after_entry_id, in order, none past the activation's
+  // journal_end_entry_id.
+  repeated JournalEntry entries = 1;
+  // True when the last of `entries` is the activation's journal_end_entry_id:
+  // the journal is whole.
+  bool complete = 2;
+  // How long the claim now lasts, as a checkpoint renews it.
+  google.protobuf.Duration claim_term = 3;
 }
