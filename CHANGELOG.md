@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0](https://github.com/orcher-io/protos/compare/v0.39.0...v0.40.0) (2026-12-25)
+
+
+### Features
+
+* **host:** add LogRecord and a payload opening budget for the language SDKs ([#118](https://github.com/orcher-io/protos/issues/118)) ([0ee25dc](https://github.com/orcher-io/protos/commit/0ee25dc01fe207f3ea2488801e7f872aa1f728ea))
+
 ## [0.39.0](https://github.com/orcher-io/protos/compare/v0.38.0...v0.39.0) (2026-12-25)
 
 
