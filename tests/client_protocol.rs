@@ -73,3 +73,43 @@ fn a_reset_pending_or_unknown_status_is_named() {
         assert_ne!(status, client::WorkflowStatus::Unspecified);
     }
 }
+
+/// A namespace's own retention period is an optional field, so an unset
+/// period (follow the engine's) differs from one set to a number.
+#[test]
+fn namespace_retention_days_is_optional() {
+    use orcher_proto::orcher::v1 as api;
+
+    let unset = api::CreateNamespaceRequest {
+        name: "orders".into(),
+        retention_period_days: 7,
+        ..Default::default()
+    };
+    let decoded = api::CreateNamespaceRequest::decode(unset.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.retention_days, None);
+    assert_eq!(decoded.retention_period_days, 7);
+
+    let reset = api::UpdateNamespaceRequest {
+        name: "orders".into(),
+        retention_days: Some(0),
+        ..Default::default()
+    };
+    let decoded = api::UpdateNamespaceRequest::decode(reset.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.retention_days, Some(0));
+
+    let info = api::NamespaceInfo {
+        name: "orders".into(),
+        retention_days: Some(30),
+        ..Default::default()
+    };
+    let decoded = api::NamespaceInfo::decode(info.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.retention_days, Some(30));
+
+    let call = client::CreateNamespace {
+        name: "orders".into(),
+        retention_days: Some(14),
+        ..Default::default()
+    };
+    let decoded = client::CreateNamespace::decode(call.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.retention_days, Some(14));
+}

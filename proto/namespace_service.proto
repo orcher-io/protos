@@ -42,7 +42,8 @@ message NamespaceInfo {
   // Email of the namespace owner.
   string owner_email = 4;
 
-  // How long completed workflow data is retained (in days).
+  // Deprecated: read retention_days. The period last stored for the
+  // namespace, whether or not it applies.
   int32 retention_period_days = 5;
 
   // Arbitrary key-value data for extensions.
@@ -53,6 +54,11 @@ message NamespaceInfo {
 
   // When the namespace was last updated.
   google.protobuf.Timestamp updated_at = 8;
+
+  // How many days ended runs, their journals and ended tasks are kept in
+  // this namespace. Unset means the namespace follows the engine's own
+  // retention period.
+  optional int32 retention_days = 9;
 }
 
 // CreateNamespaceRequest registers a new namespace.
@@ -63,7 +69,9 @@ message CreateNamespaceRequest {
   // Human-readable description.
   string description = 2;
 
-  // How long completed workflow data is retained (in days, must be > 0).
+  // Deprecated: set retention_days. Stored, but a namespace created with
+  // only this field follows the engine's retention period, because clients
+  // filled it with a default the person never chose.
   int32 retention_period_days = 3;
 
   // Email of the namespace owner.
@@ -71,6 +79,11 @@ message CreateNamespaceRequest {
 
   // Arbitrary key-value data for extensions.
   map<string, string> data = 5;
+
+  // How many days ended runs, their journals and ended tasks are kept in
+  // this namespace (more than 0). Unset means the engine's own retention
+  // period.
+  optional int32 retention_days = 6;
 }
 
 // CreateNamespaceResponse confirms namespace creation.
@@ -120,11 +133,16 @@ message UpdateNamespaceRequest {
   // Updated owner email (empty string means no change).
   string owner_email = 3;
 
-  // Updated retention period (0 means no change).
+  // Deprecated: set retention_days. More than 0 sets the namespace's own
+  // period; 0 means no change.
   int32 retention_period_days = 4;
 
   // Updated key-value data (replaces existing data).
   map<string, string> data = 5;
+
+  // Unset means no change. More than 0 sets the namespace's own retention
+  // period, in days; 0 makes it follow the engine's period again.
+  optional int32 retention_days = 6;
 }
 
 // UpdateNamespaceResponse confirms the update.

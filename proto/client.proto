@@ -513,18 +513,25 @@ message Namespace {
   string status = 2;
   string description = 3;
   string owner_email = 4;
+  // Deprecated: read retention_days. The period last stored.
   int32 retention_period_days = 5;
   map<string, string> data = 6;
   google.protobuf.Timestamp created_at = 7;
   google.protobuf.Timestamp updated_at = 8;
+  // Days ended runs and tasks are kept. Unset: the engine's own period.
+  optional int32 retention_days = 9;
 }
 
 // CreateNamespace creates a namespace. Answered with it.
 message CreateNamespace {
   string name = 1;
   string description = 2;
+  // Deprecated: set retention_days. Stored, not applied.
   int32 retention_period_days = 3;
   string owner_email = 4;
+  // Days ended runs and tasks are kept (more than 0). Unset: the engine's
+  // own period.
+  optional int32 retention_days = 5;
 }
 
 // GetNamespace asks for a namespace. Answered with it.
@@ -546,13 +553,17 @@ message NamespacePage {
   int64 total = 2;
 }
 
-// UpdateNamespace changes a namespace. An empty field or a 0 leaves that
-// part as it is. Answered with the namespace.
+// UpdateNamespace changes a namespace. An empty field, a 0 or an unset
+// field leaves that part as it is. Answered with the namespace.
 message UpdateNamespace {
   string name = 1;
   string description = 2;
   string owner_email = 3;
+  // Deprecated: set retention_days. More than 0 sets it; 0, no change.
   int32 retention_period_days = 4;
+  // Unset: no change. More than 0 sets the namespace's own period; 0 makes
+  // it follow the engine's period again.
+  optional int32 retention_days = 5;
 }
 
 // DeprecateNamespace stops new workflows starting in a namespace. Answered
