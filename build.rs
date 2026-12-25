@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 /// The API's proto files, compiled in this order.
 const PROTOS: &[&str] = &[
+    "proto/stability.proto",
     "proto/types.proto",
     "proto/workflow_service.proto",
     "proto/execution_service.proto",

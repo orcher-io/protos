@@ -12,6 +12,7 @@ syntax = "proto3";
 // language. Design: sdk-core docs/worker-host.md.
 package orcher.host.v1;
 
+import "stability.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "kernel.proto";
@@ -139,6 +140,8 @@ message TaskUsage {
 // the chunks for the engine, per attempt and per stream, so a write it sends
 // again is never stored twice; the language sends each chunk once.
 message StreamAppend {
+  option (orcher.v1.experimental_message) = true;
+
   // Who writes. Exactly one is set.
   oneof writer {
     // The task attempt, as its assignment named it.
@@ -173,6 +176,8 @@ message StreamChunk {
 
 // StreamAppended is what a StreamAppend got.
 message StreamAppended {
+  option (orcher.v1.experimental_message) = true;
+
   // Each chunk's offset in its stream, in the order they were written.
   repeated uint64 offsets = 1;
 

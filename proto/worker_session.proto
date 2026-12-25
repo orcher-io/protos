@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package orcher.v1;
 
+import "stability.proto";
 import "google/protobuf/duration.proto";
 import "actor_service.proto";
 import "execution_service.proto";
@@ -25,6 +26,9 @@ import "worker_service.proto";
 // UNIMPLEMENTED. A worker that meets that, or whose stream keeps failing,
 // falls back to polling.
 service WorkerSession {
+  // The worker stream is experimental until it is the default transport.
+  option (orcher.v1.experimental_service) = true;
+
   // Open opens a session. The worker's first message must be `hello`; the
   // engine answers it with `accepted` before anything else, or ends the
   // stream with an error status (INVALID_ARGUMENT for a malformed hello,

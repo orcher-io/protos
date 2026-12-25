@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package orcher.v1;
 
+import "stability.proto";
 import "google/protobuf/duration.proto";
 import "workflow_service.proto";
 
@@ -70,7 +71,9 @@ service ActorService {
   // finished and every chunk it wrote has been returned.
   //
   // An instance no operation has appended to reads as an empty stream.
-  rpc ReadActorStream(ReadActorStreamRequest) returns (ReadActorStreamResponse);
+  rpc ReadActorStream(ReadActorStreamRequest) returns (ReadActorStreamResponse) {
+    option (orcher.v1.experimental_method) = true;
+  }
 }
 
 // ============================================================================

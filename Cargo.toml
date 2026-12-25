@@ -21,6 +21,8 @@ tonic-build = "0.12"
 protox = "0.8"
 
 [dev-dependencies]
+prost-reflect = "0.15"
+protox = "0.8"
 tokio = { version = "1", features = ["full"] }
 serde_json = "1.0"
 uuid = { version = "1.0", features = ["v4"] }
