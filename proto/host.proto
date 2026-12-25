@@ -390,6 +390,11 @@ message PayloadSeal {
   // operation) may open to in all, in bytes; a message over it is refused.
   // 0 means sdk-core's default, 256 MiB.
   uint64 max_opened_bytes = 5;
+
+  // Refuse any payload read that is not encrypted, instead of reading it as
+  // plain data, so a payload that skipped encryption is never used. Needs a
+  // key to read with: encryption_key or decryption_keys.
+  bool reject_unencrypted = 6;
 }
 
 // PayloadCompression is how payloads are compressed before they are sealed.
