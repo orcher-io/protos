@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.42.0](https://github.com/orcher-io/protos/compare/v0.41.0...v0.42.0) (2026-12-25)
+
+
+### Features
+
+* **execution:** read an activation's journal in parts ([#124](https://github.com/orcher-io/protos/issues/124)) ([064b28e](https://github.com/orcher-io/protos/commit/064b28ec889feb099bec45b48fb6540827032969))
+* **host:** describe what replaying a recorded history found ([#126](https://github.com/orcher-io/protos/issues/126)) ([13e082a](https://github.com/orcher-io/protos/commit/13e082ae89bcdfd9bac76d210c512671fb1d9ba6))
+
 ## [0.41.0](https://github.com/orcher-io/protos/compare/v0.40.0...v0.41.0) (2026-12-25)
 
 
