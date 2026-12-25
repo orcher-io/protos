@@ -74,6 +74,33 @@ fn a_reset_pending_or_unknown_status_is_named() {
     }
 }
 
+/// A namespace update merges settings by key: set_data adds or changes
+/// them, remove_data removes them.
+#[test]
+fn namespace_settings_merge_by_key() {
+    use orcher_proto::orcher::v1 as api;
+
+    let update = api::UpdateNamespaceRequest {
+        name: "orders".into(),
+        set_data: [("rate_limit.openai/gpt-4o.max_in_flight".into(), "3".into())].into(),
+        remove_data: vec!["rate_limit.openai/gpt-4o.tokens_per_minute".into()],
+        ..Default::default()
+    };
+    let decoded = api::UpdateNamespaceRequest::decode(update.encode_to_vec().as_slice()).unwrap();
+    assert!(decoded.data.is_empty());
+    assert_eq!(
+        decoded
+            .set_data
+            .get("rate_limit.openai/gpt-4o.max_in_flight")
+            .map(String::as_str),
+        Some("3")
+    );
+    assert_eq!(
+        decoded.remove_data,
+        ["rate_limit.openai/gpt-4o.tokens_per_minute"]
+    );
+}
+
 /// A namespace's own retention period is an optional field, so an unset
 /// period (follow the engine's) differs from one set to a number.
 #[test]

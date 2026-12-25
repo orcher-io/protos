@@ -137,12 +137,24 @@ message UpdateNamespaceRequest {
   // period; 0 means no change.
   int32 retention_period_days = 4;
 
-  // Updated key-value data (replaces existing data).
+  // Deprecated: use set_data and remove_data. Non-empty replaces all of
+  // the namespace's data, so a key it leaves out is removed; empty means no
+  // change. Refused together with set_data or remove_data.
   map<string, string> data = 5;
 
   // Unset means no change. More than 0 sets the namespace's own retention
   // period, in days; 0 makes it follow the engine's period again.
   optional int32 retention_days = 6;
+
+  // Settings to add or change, merged into the namespace's data: every other
+  // key keeps its value. A setting the engine reads, such as
+  // `rate_limit.<key>.max_in_flight`, must hold a value it takes, or the
+  // update is refused.
+  map<string, string> set_data = 7;
+
+  // Settings to remove from the namespace's data. A key not set is ignored;
+  // a key also in set_data is refused.
+  repeated string remove_data = 8;
 }
 
 // UpdateNamespaceResponse confirms the update.
