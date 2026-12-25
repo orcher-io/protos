@@ -182,3 +182,51 @@ fn service_is_generated() {
     }
     fn _server<S: api::worker_session_server::WorkerSession>() {}
 }
+
+/// A resumed session names the tasks the worker still holds, so one lost on
+/// the way is offered again; a completion names the process its eager tasks
+/// start under, so they are retried as soon as it dies.
+#[test]
+fn held_tasks_and_a_completions_worker_instance_round_trip() {
+    roundtrip(&api::HeldWork {
+        tasks_held: Some(api::HeldTasks {
+            task_tokens: vec![b"task-1".to_vec(), b"task-2".to_vec()],
+        }),
+        replace: true,
+        ..Default::default()
+    });
+    // A worker that lists no task says so, apart from one that says nothing.
+    roundtrip(&api::HeldWork {
+        tasks_held: Some(api::HeldTasks::default()),
+        replace: true,
+        ..Default::default()
+    });
+    assert!(api::HeldWork::default().tasks_held.is_none());
+    // And the activations it holds, apart from a run it keeps cached.
+    roundtrip(&api::HeldWork {
+        activations_held: Some(api::HeldActivations {
+            execution_ids: vec!["run-1".into()],
+        }),
+        replace: true,
+        ..Default::default()
+    });
+    roundtrip(&api::HeldWork {
+        activations_held: Some(api::HeldActivations::default()),
+        replace: true,
+        ..Default::default()
+    });
+    assert!(api::HeldWork::default().activations_held.is_none());
+    let completion = api::CompleteWorkflowExecutionRequest {
+        workflow_id: "w".into(),
+        execution_id: "e".into(),
+        worker_instance_id: "instance-7".into(),
+        ..Default::default()
+    };
+    roundtrip(&completion);
+    assert_eq!(
+        api::CompleteWorkflowExecutionRequest::decode(completion.encode_to_vec().as_slice())
+            .unwrap()
+            .worker_instance_id,
+        "instance-7"
+    );
+}

@@ -243,10 +243,43 @@ message HeldWork {
   // Actor instances no longer held.
   repeated ActorInstanceRef instances_dropped = 4;
 
+  // The tasks the worker still holds. Unset says nothing about tasks, and
+  // nothing is released: a worker from before this field never sends it, and
+  // an empty list from it would read as holding none. Set with replace, the
+  // whole list: a task started under this worker_instance_id before the
+  // resume and not listed was lost on the way, and is offered again at once,
+  // its attempt not counted.
+  HeldTasks tasks_held = 6;
+
+  // The runs whose current activation the worker holds. Unset says nothing
+  // about activations, and nothing is handed back, as for tasks_held. Set
+  // with replace, the whole list: a run whose activation was handed to this
+  // worker_instance_id before the resume and is not listed was lost on the
+  // way, and is offered again at once. runs_held cannot say this: a run the
+  // worker keeps cached may have had a new activation lost in the cut.
+  HeldActivations activations_held = 7;
+
   // Set: forget every run and instance reported before, and take the lists
   // above as the whole of what is held. A worker sends it when it resumes a
   // session, or whenever its own count and the engine's may differ.
   bool replace = 5;
+}
+
+// HeldTasks lists the tasks a worker holds.
+message HeldTasks {
+  // Task tokens (PollTaskExecutionResponse.task_token): the tasks it is
+  // running, and those whose result it has sent and the engine has not yet
+  // acknowledged. Empty: it holds none.
+  repeated bytes task_tokens = 1;
+}
+
+// HeldActivations lists the activations a worker holds.
+message HeldActivations {
+  // Runs (PollWorkflowExecutionResponse.execution_id) whose current
+  // activation the worker has received and not yet completed, counting one
+  // whose completion it has sent and the engine has not yet acknowledged.
+  // Empty: it holds none.
+  repeated string execution_ids = 1;
 }
 
 // ActorInstanceRef names an actor instance.

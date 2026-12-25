@@ -444,6 +444,13 @@ message CompleteWorkflowExecutionRequest {
   // leaves the rest to polls. 0 (unset), from every service before this
   // field: none are handed back.
   uint32 eager_task_slots = 14;
+
+  // Identifies this process of the service; see
+  // PollWorkflowExecutionRequest.worker_instance_id. The tasks handed back in
+  // eager_tasks are started under it, so when this process dies they are
+  // retried as soon as the engine sees it gone, as polled tasks are, rather
+  // than at their heartbeat timeout. Empty: they are retried at that timeout.
+  string worker_instance_id = 15;
 }
 
 // CompleteWorkflowExecutionResponse acknowledges completion and may hand back
