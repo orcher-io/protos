@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.38.0](https://github.com/orcher-io/protos/compare/v0.37.0...v0.38.0) (2026-12-25)
+
+
+### Features
+
+* **client:** add reset, pending and unknown run statuses ([#113](https://github.com/orcher-io/protos/issues/113)) ([20a658a](https://github.com/orcher-io/protos/commit/20a658ab11439d92f97a362375bdc2efd4b40596))
+* **worker:** name the worker instance on completions and the work a resumed session holds ([#115](https://github.com/orcher-io/protos/issues/115)) ([3e1f2bf](https://github.com/orcher-io/protos/commit/3e1f2bf55398ccc3433a376aa7744cd782a57c35))
+
 ## [0.37.0](https://github.com/orcher-io/protos/compare/v0.36.0...v0.37.0) (2026-12-23)
 
 
