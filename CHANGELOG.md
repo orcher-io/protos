@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0](https://github.com/orcher-io/protos/compare/v0.42.0...v0.43.0) (2026-12-26)
+
+
+### Features
+
+* **execution:** give each sent event its step id ([#128](https://github.com/orcher-io/protos/issues/128)) ([b38bf58](https://github.com/orcher-io/protos/commit/b38bf58d95d7f0cc118b37ab56f5e97595253db6))
+
 ## [0.42.0](https://github.com/orcher-io/protos/compare/v0.41.0...v0.42.0) (2026-12-25)
 
 
