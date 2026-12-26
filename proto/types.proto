@@ -913,6 +913,14 @@ message SendEventCommandAttributes {
   string event_name = 3;
   bytes payload = 4;
   map<string, bytes> headers = 5;
+
+  // The send's step id, the same on every replay of the run and different
+  // for each send it makes (the kernel's `send-{seq}`). The engine delivers
+  // each send once by it: a completion that is repeated, or an activation
+  // handed out again after a crash, does not deliver the event twice.
+  // Empty from workers that predate it; those sends are delivered without
+  // that check.
+  string step_id = 6;
 }
 
 // RequestCancellationCommandAttributes for requesting workflow cancellation.
