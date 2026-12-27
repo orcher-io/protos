@@ -108,6 +108,15 @@ service ExecutionService {
   // FAILED_PRECONDITION; one the caller cannot see, with NOT_FOUND.
   rpc ReadActivationJournal(ReadActivationJournalRequest) returns (ReadActivationJournalResponse);
 
+  // CheckRuns answers which of the runs a worker holds something for, such
+  // as a session, are no longer open, so it can let go of them. It answers
+  // open or not open only, nothing else about a run. A run that does not
+  // exist, or that is outside the caller's organization or namespace, is not
+  // open, so the answer never says whether a run exists. A run the server
+  // cannot read is an error, never "not open". An older server answers
+  // UNIMPLEMENTED: the worker keeps what it holds until its own timeout.
+  rpc CheckRuns(CheckRunsRequest) returns (CheckRunsResponse);
+
   // ShutdownWorker tells the server that the service with this identity is
   // shutting down. Its open polls, workflow and task alike, are answered at
   // once with no work, and the server stops handing out work to the polls it
@@ -1227,4 +1236,21 @@ message ReadActivationJournalResponse {
   bool complete = 2;
   // How long the claim now lasts, as a checkpoint renews it.
   google.protobuf.Duration claim_term = 3;
+}
+
+// CheckRunsRequest names the runs to check, by execution id (run id).
+message CheckRunsRequest {
+  // The namespace the runs are in; empty for "default".
+  string namespace = 1;
+
+  // The runs' execution ids, at most 1,000; more is refused with
+  // INVALID_ARGUMENT.
+  repeated string execution_ids = 2;
+}
+
+// CheckRunsResponse names the runs, of those asked about, that are not open.
+message CheckRunsResponse {
+  // Execution ids from the request whose run is not open: closed, missing,
+  // or out of the caller's reach. Every other one asked about is open.
+  repeated string closed_execution_ids = 1;
 }
