@@ -101,3 +101,44 @@ fn a_replay_check_round_trips() {
         .violations
         .is_empty());
 }
+
+/// A copy of a worker's wire metrics survives encoding, and an empty copy
+/// means a worker that has called nothing yet.
+#[test]
+fn wire_metrics_round_trip() {
+    let poll = "/orcher.v1.ExecutionService/PollTaskExecution".to_string();
+    let metrics = host::WireMetrics {
+        methods: [(
+            poll.clone(),
+            host::MethodMetrics {
+                calls: 3,
+                status_errors: [(14, 1)].into(),
+                transport_errors: 1,
+                retries: 2,
+                latency_buckets: vec![1, 0, 2],
+                latency_total_us: 12_500,
+            },
+        )]
+        .into(),
+        work: Some(host::WorkMetrics {
+            activations: 4,
+            activation_journal_entries: 9,
+            workflow_reports: 4,
+            workflow_commands: 6,
+            workflow_failures: 1,
+            tasks: 2,
+            task_input_bytes: 64,
+            task_reports: 2,
+            task_result_bytes: 32,
+            task_failures: 0,
+        }),
+        latency_bucket_bounds_ms: vec![1, 5],
+    };
+    let decoded = host::WireMetrics::decode(metrics.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded, metrics);
+    assert_eq!(decoded.methods[&poll].status_errors[&14], 1);
+
+    let empty = host::WireMetrics::decode(&[][..]).unwrap();
+    assert!(empty.methods.is_empty());
+    assert_eq!(empty.work, None);
+}
