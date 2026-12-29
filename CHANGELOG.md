@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.44.0](https://github.com/orcher-io/protos/compare/v0.43.0...v0.44.0) (2026-12-29)
+
+
+### Features
+
+* **actor:** let a worker name its heartbeat interval when it registers ([#132](https://github.com/orcher-io/protos/issues/132)) ([abba257](https://github.com/orcher-io/protos/commit/abba2575baccb0659a8a0b89cb9fdb679671be11))
+
 ## [0.43.0](https://github.com/orcher-io/protos/compare/v0.42.0...v0.43.0) (2026-12-27)
 
 
