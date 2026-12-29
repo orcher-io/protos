@@ -89,3 +89,29 @@ fn actor_requests_name_a_namespace() {
             .is_empty()
     );
 }
+
+#[test]
+fn a_registration_can_name_its_heartbeat_interval() {
+    let register = api::RegisterHandlersRequest {
+        service_id: "worker".to_string(),
+        heartbeat_interval: Some(prost_types::Duration {
+            seconds: 30,
+            nanos: 0,
+        }),
+        ..Default::default()
+    };
+    let decoded =
+        api::RegisterHandlersRequest::decode(register.encode_to_vec().as_slice()).expect("decode");
+    assert_eq!(decoded.heartbeat_interval.map(|d| d.seconds), Some(30));
+    // An older worker names none: the engine assumes the 10 s default.
+    let older = api::RegisterHandlersRequest {
+        service_id: "worker".to_string(),
+        ..Default::default()
+    };
+    assert_eq!(
+        api::RegisterHandlersRequest::decode(older.encode_to_vec().as_slice())
+            .expect("decode")
+            .heartbeat_interval,
+        None
+    );
+}

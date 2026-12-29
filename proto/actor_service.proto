@@ -434,6 +434,12 @@ message RegisterHandlersRequest {
   // Actor instances, their state and their workers are kept apart by
   // namespace, as workflows and tasks are. Empty means "default".
   string namespace = 4;
+
+  // How often the service sends Heartbeat. The engine waits a little over
+  // two of these without one before it takes a service whose connections
+  // closed for gone, and fails the operations it was running. Unset or
+  // zero means the default of 10 seconds.
+  google.protobuf.Duration heartbeat_interval = 5;
 }
 
 // ActorHandler is one actor operation a service can run.
