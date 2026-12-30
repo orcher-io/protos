@@ -371,6 +371,12 @@ message Update {
   WorkflowRef workflow = 1;
   string update_name = 2;
   bytes args = 3;
+
+  // The id the update is known by, so that asking again under the same id
+  // (after a timeout, or from another process) asks for the same update
+  // rather than a second one. Empty: sdk-core chooses one for this call.
+  // Either way, sdk-core sends every attempt of the call under that id.
+  string update_id = 4;
 }
 
 // Cancel asks a run to cancel. Answered with Done.
