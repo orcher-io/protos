@@ -378,6 +378,7 @@ message Update {
   // engine joins that update instead of starting a second one. The engine
   // does not look up an update that was already answered, or whose caller
   // left: asking again under its id after that can run the update again.
+  // On engines before 0.8.0, only calls that reach the same engine join.
   string update_id = 4;
 }
 
