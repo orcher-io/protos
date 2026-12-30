@@ -589,3 +589,88 @@ message ReplayViolation {
   // The value the code issued. Empty: none.
   string actual = 7;
 }
+
+// ============================================================================
+// Wire metrics
+// ============================================================================
+
+// WireMetrics is what a worker's calls to the engine have done since it
+// started, as the host measures them the same way for every language: each
+// RPC method's calls, latency, outcomes and retries, and the work handed to
+// the language and reported back. Every count only grows, so a language that
+// reports rates subtracts the previous copy. A language reads one copy at a
+// time (orcher_host_wire_metrics in sdk-core's C interface) and reports it
+// through its own metrics library.
+message WireMetrics {
+  // Each RPC method's measurements, by its full gRPC path, such as
+  // `/orcher.v1.ExecutionService/PollTaskExecution`. A method the worker has
+  // not called is absent.
+  map<string, MethodMetrics> methods = 1;
+
+  // The work the worker handed to its language and reported back.
+  WorkMetrics work = 2;
+
+  // Upper bounds, in milliseconds, of the latency buckets in every
+  // MethodMetrics.latency_buckets, in rising order. Sent with each copy so a
+  // host that changes its buckets needs no change in the language.
+  repeated uint64 latency_bucket_bounds_ms = 3;
+}
+
+// MethodMetrics is what the worker's calls of one RPC method have done.
+message MethodMetrics {
+  // Calls sent.
+  uint64 calls = 1;
+
+  // Calls the engine answered with a gRPC status other than OK, by the
+  // status's code number. A code no call got is absent.
+  map<int32, uint64> status_errors = 2;
+
+  // Calls that got no answer from the engine: the connection or transport
+  // failed.
+  uint64 transport_errors = 3;
+
+  // Calls sent again after an earlier attempt of the same call failed.
+  uint64 retries = 4;
+
+  // Calls by latency to the first response: one count for each bound in
+  // WireMetrics.latency_bucket_bounds_ms (calls at or under it and over the
+  // one before), and one more, last, for calls slower than the last bound.
+  repeated uint64 latency_buckets = 5;
+
+  // The sum of all calls' latencies, in microseconds.
+  uint64 latency_total_us = 6;
+}
+
+// WorkMetrics is the work a worker handed to its language and the outcomes
+// it sent back.
+message WorkMetrics {
+  // Workflow activations handed to the language.
+  uint64 activations = 1;
+
+  // Journal entries those activations carried.
+  uint64 activation_journal_entries = 2;
+
+  // Workflow activation outcomes sent: completions and failures.
+  uint64 workflow_reports = 3;
+
+  // Commands those completions carried.
+  uint64 workflow_commands = 4;
+
+  // Workflow activation outcomes sent as failures.
+  uint64 workflow_failures = 5;
+
+  // Tasks handed to the language.
+  uint64 tasks = 6;
+
+  // Bytes of those tasks' input.
+  uint64 task_input_bytes = 7;
+
+  // Task outcomes sent: completions and failures.
+  uint64 task_reports = 8;
+
+  // Bytes of the results those completions carried.
+  uint64 task_result_bytes = 9;
+
+  // Task outcomes sent as failures.
+  uint64 task_failures = 10;
+}
