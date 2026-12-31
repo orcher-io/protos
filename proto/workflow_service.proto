@@ -777,8 +777,9 @@ message TaskQueueBacklog {
   // Whether either count reached its limit, so there are more than shown.
   bool capped = 3;
 
-  // When the oldest of them became ready; unset with none waiting.
-  google.protobuf.Timestamp oldest_ready_at = 4;
+  // The oldest one's stamp: a task's creation, a run's submission; unset
+  // with none waiting.
+  google.protobuf.Timestamp oldest_at = 4;
 }
 
 // DescribeTaskQueueResponse tells who serves a task queue.

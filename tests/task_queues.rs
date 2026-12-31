@@ -38,7 +38,7 @@ fn a_task_queue_description_round_trips() {
             workflow_activations: 3,
             tasks: 0,
             capped: false,
-            oldest_ready_at: Some(seen),
+            oldest_at: Some(seen),
         }),
     };
     let decoded =
