@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.45.0](https://github.com/orcher-io/protos/compare/v0.44.0...v0.45.0) (2026-12-31)
+
+
+### Features
+
+* **client:** let an update name its own id ([#136](https://github.com/orcher-io/protos/issues/136)) ([b2feb78](https://github.com/orcher-io/protos/commit/b2feb7878b6ffb6b832687683324b7be142fc4e1))
+* **host:** add WireMetrics, a copy of what a worker's calls to the engine did ([#134](https://github.com/orcher-io/protos/issues/134)) ([f4cb330](https://github.com/orcher-io/protos/commit/f4cb33016a3e3984eab5b6a6b069cbd71dca88cb))
+
 ## [0.44.0](https://github.com/orcher-io/protos/compare/v0.43.0...v0.44.0) (2026-12-29)
 
 
