@@ -140,3 +140,22 @@ fn namespace_retention_days_is_optional() {
     let decoded = client::CreateNamespace::decode(call.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded.retention_days, Some(14));
 }
+
+/// An update's own id survives encoding, and an update that names none
+/// decodes with an empty id, for sdk-core to choose one.
+#[test]
+fn an_update_carries_its_id() {
+    let update = client::Update {
+        update_name: "add_item".into(),
+        update_id: "order-7-add-1".into(),
+        ..Default::default()
+    };
+    let decoded = client::Update::decode(update.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.update_id, "order-7-add-1");
+    let unnamed = client::Update {
+        update_name: "add_item".into(),
+        ..Default::default()
+    };
+    let decoded = client::Update::decode(unnamed.encode_to_vec().as_slice()).unwrap();
+    assert!(decoded.update_id.is_empty());
+}
