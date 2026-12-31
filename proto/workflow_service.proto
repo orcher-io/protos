@@ -99,7 +99,10 @@ service WorkflowService {
   // polls, which otherwise waits with no sign of why.
   //
   // It reads only the caller's organization and the request's namespace,
-  // and needs the permission that reading runs there needs. A poll that
+  // and needs the permission that reading runs there needs. Workers that
+  // name no organization serve every organization's runs, so they are
+  // counted for every caller too, with their identity and
+  // worker_instance_id left empty: those belong to the operator. A poll that
   // names no worker process (worker_instance_id empty, as SDKs on sdk-core
   // before 0.29 send) is not counted, and a worker whose every slot has been
   // busy for the last minute has no poll open, so an empty answer means "no
@@ -736,10 +739,6 @@ message DescribeTaskQueueRequest {
 
   // The task queue's name.
   string task_queue = 2;
-
-  // Whether to count the work waiting on the queue too. Off, the answer
-  // reads only who polled it, which is cheap enough to ask on every start.
-  bool include_backlog = 3;
 }
 
 // The kind of work a poller asked a queue for.
@@ -766,22 +765,6 @@ message TaskQueuePoller {
   google.protobuf.Timestamp last_seen = 4;
 }
 
-// TaskQueueBacklog counts what waits on a queue for a poller.
-message TaskQueueBacklog {
-  // Workflow activations ready to hand out, counted up to a limit.
-  int64 workflow_activations = 1;
-
-  // Task attempts ready to hand out, counted up to a limit.
-  int64 tasks = 2;
-
-  // Whether either count reached its limit, so there are more than shown.
-  bool capped = 3;
-
-  // The oldest one's stamp: a task's creation, a run's submission; unset
-  // with none waiting.
-  google.protobuf.Timestamp oldest_at = 4;
-}
-
 // DescribeTaskQueueResponse tells who serves a task queue.
 message DescribeTaskQueueResponse {
   // The processes seen polling the queue within pollers_seen_within, most
@@ -804,7 +787,4 @@ message DescribeTaskQueueResponse {
   // expected until work arrives and clients should not warn. Always false
   // until the engine learns which queues scale on demand.
   bool scaled_on_demand = 5;
-
-  // What waits on the queue; only with include_backlog.
-  TaskQueueBacklog backlog = 6;
 }

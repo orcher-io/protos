@@ -3,14 +3,13 @@
 use orcher_proto::orcher::v1 as api;
 use orcher_proto::prost::Message;
 
-/// A description with its pollers, last-poll times and backlog survives
+/// A description with its pollers and last-poll times survives
 /// encoding and decoding unchanged.
 #[test]
 fn a_task_queue_description_round_trips() {
     let request = api::DescribeTaskQueueRequest {
         namespace: "payments".into(),
         task_queue: "orders".into(),
-        include_backlog: true,
     };
     let decoded =
         api::DescribeTaskQueueRequest::decode(request.encode_to_vec().as_slice()).unwrap();
@@ -34,12 +33,6 @@ fn a_task_queue_description_round_trips() {
         workflow_last_polled_at: Some(seen),
         task_last_polled_at: None,
         scaled_on_demand: false,
-        backlog: Some(api::TaskQueueBacklog {
-            workflow_activations: 3,
-            tasks: 0,
-            capped: false,
-            oldest_at: Some(seen),
-        }),
     };
     let decoded =
         api::DescribeTaskQueueResponse::decode(response.encode_to_vec().as_slice()).unwrap();
@@ -47,13 +40,12 @@ fn a_task_queue_description_round_trips() {
 }
 
 /// An answer from an engine that saw no poller decodes as empty, with no
-/// last-poll time and no backlog, and never as scaled on demand.
+/// last-poll time, and never as scaled on demand.
 #[test]
 fn an_unpolled_queue_reads_as_empty() {
     let decoded = api::DescribeTaskQueueResponse::decode(&[][..]).unwrap();
     assert!(decoded.pollers.is_empty());
     assert!(decoded.workflow_last_polled_at.is_none());
     assert!(decoded.task_last_polled_at.is_none());
-    assert!(decoded.backlog.is_none());
     assert!(!decoded.scaled_on_demand);
 }
