@@ -425,7 +425,9 @@ message InvokeOperationResponse {
   // worker's error_message and error_code reach the caller unchanged too.
   // Empty for the engine's own failures (such as error_code NO_HANDLER or
   // TIMEOUT), for a worker that names none, and from engines before the
-  // field: callers then go by error_code.
+  // field: callers then go by error_code. A worker may send any code, those
+  // the engine uses included, so a code alone does not show that the
+  // operation did not run: do not call again on it alone.
   string error_type = 7;
 }
 
