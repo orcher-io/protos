@@ -116,6 +116,19 @@ enum ErrorCode {
   ERROR_CODE_DATA_LOSS = 20;
   ERROR_CODE_INTERNAL = 21;
   ERROR_CODE_UNKNOWN = 22;
+  // The workflow refused the update before applying it: nothing changed.
+  // ClientError.message is the workflow's own message and error_type the
+  // type of error it raised.
+  ERROR_CODE_UPDATE_REJECTED = 23;
+  // The workflow's update handler failed while applying it: changes it made
+  // before failing may stand. Also for a failed update from an engine that
+  // does not tell a refusal apart. message and error_type as for a refusal.
+  ERROR_CODE_UPDATE_FAILED = 24;
+  // The actor operation's handler failed. ClientError.message is its own
+  // message and error_type the type of error it raised, empty from an engine
+  // that does not pass it on. An operation that timed out or was cancelled
+  // keeps the codes it had.
+  ERROR_CODE_ACTOR_OPERATION_FAILED = 25;
 }
 
 // ClientError is why a call failed.
@@ -134,6 +147,11 @@ message ClientError {
 
   // For a workflow that ended without a result, how it ended.
   WorkflowStatus status = 5;
+
+  // The type of error the application raised, for ERROR_CODE_UPDATE_REJECTED,
+  // ERROR_CODE_UPDATE_FAILED and ERROR_CODE_ACTOR_OPERATION_FAILED. Empty
+  // otherwise, and when the code that failed named none.
+  string error_type = 6;
 }
 
 // ============================================================================

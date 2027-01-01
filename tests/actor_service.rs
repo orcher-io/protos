@@ -159,3 +159,33 @@ fn a_registration_answer_carries_its_warnings() {
             .is_empty()
     );
 }
+
+/// A failed operation's error type survives from the worker's completion to
+/// the caller's answer, and an older message decodes with none.
+#[test]
+fn a_failed_operation_carries_its_error_type() {
+    let completion = api::CompleteActorOperationRequest {
+        operation_id: "op-1".into(),
+        status: api::ExecutionStatus::Error as i32,
+        error_message: "not enough funds".into(),
+        error_code: "INSUFFICIENT".into(),
+        error_type: "InsufficientFunds".into(),
+        ..Default::default()
+    };
+    let decoded =
+        api::CompleteActorOperationRequest::decode(completion.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.error_type, "InsufficientFunds");
+
+    let answer = api::InvokeOperationResponse {
+        status: api::ExecutionStatus::Error as i32,
+        error_message: decoded.error_message,
+        error_code: decoded.error_code,
+        error_type: decoded.error_type,
+        ..Default::default()
+    };
+    let decoded = api::InvokeOperationResponse::decode(answer.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.error_type, "InsufficientFunds");
+    assert!(api::InvokeOperationResponse::default()
+        .error_type
+        .is_empty());
+}
