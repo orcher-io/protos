@@ -125,7 +125,6 @@ fn a_registration_answer_carries_its_warnings() {
         message: "another live service serves \"account\" with none of the same operations".into(),
         actor_name: "account".into(),
         other_service_id: "ledger".into(),
-        other_identity: "ledger@host-2".into(),
     };
     let answer = api::RegisterHandlersResponse {
         success: true,

@@ -499,9 +499,8 @@ message RegistrationWarning {
   // The actor name it is about.
   string actor_name = 3;
 
-  // The other live service, and the identity it registered under.
+  // The other live service's id.
   string other_service_id = 4;
-  string other_identity = 5;
 }
 
 // ============================================================================
