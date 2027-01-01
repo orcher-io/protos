@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.46.0](https://github.com/orcher-io/protos/compare/v0.45.0...v0.46.0) (2027-01-01)
+
+
+### Features
+
+* add DescribeTaskQueue, to tell who polls a task queue ([#138](https://github.com/orcher-io/protos/issues/138)) ([00c5325](https://github.com/orcher-io/protos/commit/00c5325d8ad445664688e7a076fe20340f715c02))
+* **host:** let a connection turn off the check of a started workflow's queue ([#140](https://github.com/orcher-io/protos/issues/140)) ([6906818](https://github.com/orcher-io/protos/commit/69068186503ca70ea91bddad437796c8ada2bf0f))
+
 ## [0.45.0](https://github.com/orcher-io/protos/compare/v0.44.0...v0.45.0) (2026-12-31)
 
 
