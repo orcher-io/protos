@@ -541,9 +541,18 @@ message UpdateWorkflowResponse {
     // Serialized update result (if successful).
     bytes result = 2;
 
-    // Failure details (if the update was rejected or failed).
+    // Failure details (if the update was rejected or failed). The handler's
+    // own message is in failure.message and the application's type of the
+    // error, if the worker named one, in failure.failure_type.
     Failure failure = 3;
   }
+
+  // Set, with failure, when the workflow refused the update: its handler
+  // turned it away before changing anything. Unset with failure, the
+  // handler failed while applying it, and what it changed before failing
+  // may stand. Always unset from engines before the field, which cannot
+  // tell the two apart.
+  bool rejected = 4;
 }
 
 // ============================================================================
