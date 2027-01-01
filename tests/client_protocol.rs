@@ -161,7 +161,7 @@ fn an_update_carries_its_id() {
     assert!(decoded.update_id.is_empty());
 }
 
-/// A refused update and a failed actor operation each have their own code,
+/// A refused or failed update and a failed actor operation each have their own code,
 /// and carry the type of error the application raised.
 #[test]
 fn a_refused_update_or_failed_actor_operation_is_named() {
@@ -172,9 +172,14 @@ fn a_refused_update_or_failed_actor_operation_is_named() {
             23,
         ),
         (
+            client::ErrorCode::UpdateFailed,
+            "ERROR_CODE_UPDATE_FAILED",
+            24,
+        ),
+        (
             client::ErrorCode::ActorOperationFailed,
             "ERROR_CODE_ACTOR_OPERATION_FAILED",
-            24,
+            25,
         ),
     ] {
         assert_eq!(code.as_str_name(), name);
