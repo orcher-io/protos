@@ -753,12 +753,17 @@ enum TaskQueuePollerKind {
 
 // TaskQueuePoller is one worker process seen polling a queue.
 message TaskQueuePoller {
+  // What the process polled the queue for. Unspecified only from an engine
+  // that records a kind this version doesn't know.
   TaskQueuePollerKind kind = 1;
 
-  // The process, as its polls name it (worker_instance_id).
+  // The process, as its polls name it (worker_instance_id). Empty for a
+  // worker that names no organization and so serves every organization's
+  // runs: it is the operator's.
   string worker_instance_id = 2;
 
-  // The identity its polls carry.
+  // The identity its polls carry. Empty, as worker_instance_id, for a worker
+  // that serves every organization.
   string identity = 3;
 
   // When it was last seen polling, or with a poll open.
