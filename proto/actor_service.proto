@@ -45,8 +45,11 @@ service ActorService {
   // the namespace, whichever service serves it. A registration that gives an
   // operation another mode (exclusive or shared) than a live registration of
   // that actor in the namespace gives it is refused with FAILED_PRECONDITION,
-  // naming the other service when the caller may see it. See RegisterHandlersResponse.warnings for what
-  // is accepted with a warning.
+  // naming the other service when the caller may see it. That refusal, here
+  // and on a worker session's hello, carries the metadata
+  // `x-orcher-refused: actor-handlers`: a worker should not retry it, as the
+  // same handlers are refused again. See RegisterHandlersResponse.warnings
+  // for what is accepted with a warning.
   rpc RegisterHandlers(RegisterHandlersRequest) returns (RegisterHandlersResponse);
 
   // Service -> Server: Heartbeat keeps a handler registration alive.
