@@ -92,6 +92,23 @@ service WorkflowService {
   rpc ReadRunStream(ReadRunStreamRequest) returns (ReadRunStreamResponse) {
     option (orcher.v1.experimental_method) = true;
   }
+
+  // DescribeTaskQueue tells who serves a task queue: the worker processes
+  // seen polling it in the last minute, and when it was last polled at all.
+  // Clients use it to warn when a run is started on a queue that no worker
+  // polls, which otherwise waits with no sign of why.
+  //
+  // It reads only the caller's organization and the request's namespace,
+  // and needs the permission that reading runs there needs. Workers that
+  // name no organization serve every organization's runs, so they are
+  // counted for every caller too, with their identity and
+  // worker_instance_id left empty: those belong to the operator. A poll that
+  // names no worker process (worker_instance_id empty, as SDKs on sdk-core
+  // before 0.29 send) is not counted, and a worker whose every slot has been
+  // busy for the last minute has no poll open, so an empty answer means "no
+  // poll seen", not "no worker". Clients that warn should say so, and never
+  // fail a start because of it.
+  rpc DescribeTaskQueue(DescribeTaskQueueRequest) returns (DescribeTaskQueueResponse);
 }
 
 // StartWorkflowRequest initiates a new workflow execution.
@@ -713,4 +730,66 @@ message RunStreamChunk {
   // The actor operation that appended the chunk. Empty for a chunk of a run
   // stream.
   string operation_id = 6;
+}
+
+// DescribeTaskQueueRequest names the task queue to describe.
+message DescribeTaskQueueRequest {
+  // Namespace of the queue (defaults to "default").
+  string namespace = 1;
+
+  // The task queue's name.
+  string task_queue = 2;
+}
+
+// The kind of work a poller asked a queue for.
+enum TaskQueuePollerKind {
+  TASK_QUEUE_POLLER_KIND_UNSPECIFIED = 0;
+  // Workflow activations: PollWorkflowExecution, or a worker session's
+  // workflow credits.
+  TASK_QUEUE_POLLER_KIND_WORKFLOW = 1;
+  // Task attempts: PollTaskExecution, or a worker session's task credits.
+  TASK_QUEUE_POLLER_KIND_TASK = 2;
+}
+
+// TaskQueuePoller is one worker process seen polling a queue.
+message TaskQueuePoller {
+  // What the process polled the queue for. Unspecified only from an engine
+  // that records a kind this version doesn't know.
+  TaskQueuePollerKind kind = 1;
+
+  // The process, as its polls name it (worker_instance_id). Empty when the
+  // caller has an organization and the worker names none, so serves every
+  // organization's runs: it is the operator's.
+  string worker_instance_id = 2;
+
+  // The identity its polls carry. Empty when worker_instance_id is, for the
+  // same reason.
+  string identity = 3;
+
+  // When it was last seen polling, or with a poll open.
+  google.protobuf.Timestamp last_seen = 4;
+}
+
+// DescribeTaskQueueResponse tells who serves a task queue.
+message DescribeTaskQueueResponse {
+  // The processes seen polling the queue within pollers_seen_within, most
+  // recently seen first, up to a limit.
+  repeated TaskQueuePoller pollers = 1;
+
+  // The window pollers covers: one minute on this engine.
+  google.protobuf.Duration pollers_seen_within = 2;
+
+  // When a workflow poller was last seen on the queue, also before
+  // pollers_seen_within, for as long as the engine keeps its record of
+  // pollers (a few minutes: the claim timeout and then some); unset when it
+  // has none.
+  google.protobuf.Timestamp workflow_last_polled_at = 3;
+
+  // The same for task pollers.
+  google.protobuf.Timestamp task_last_polled_at = 4;
+
+  // Set when the queue's workers are started on demand, so no poller is
+  // expected until work arrives and clients should not warn. Always false
+  // until the engine learns which queues scale on demand.
+  bool scaled_on_demand = 5;
 }
