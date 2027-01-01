@@ -49,6 +49,7 @@ fn a_call_and_its_answers_round_trip() {
                 retryable: false,
                 run_id: "run-1".into(),
                 status: client::WorkflowStatus::Unspecified as i32,
+                error_type: String::new(),
             })),
         },
     ] {
@@ -158,4 +159,32 @@ fn an_update_carries_its_id() {
     };
     let decoded = client::Update::decode(unnamed.encode_to_vec().as_slice()).unwrap();
     assert!(decoded.update_id.is_empty());
+}
+
+/// A refused update and a failed actor operation each have their own code,
+/// and carry the type of error the application raised.
+#[test]
+fn a_refused_update_or_failed_actor_operation_is_named() {
+    for (code, name, number) in [
+        (
+            client::ErrorCode::UpdateRejected,
+            "ERROR_CODE_UPDATE_REJECTED",
+            23,
+        ),
+        (
+            client::ErrorCode::ActorOperationFailed,
+            "ERROR_CODE_ACTOR_OPERATION_FAILED",
+            24,
+        ),
+    ] {
+        assert_eq!(code.as_str_name(), name);
+        assert_eq!(code as i32, number);
+        let error = client::ClientError {
+            code: code as i32,
+            error_type: "OutOfStock".into(),
+            ..Default::default()
+        };
+        let decoded = client::ClientError::decode(error.encode_to_vec().as_slice()).unwrap();
+        assert_eq!(decoded.error_type, "OutOfStock");
+    }
 }
