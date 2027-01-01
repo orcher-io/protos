@@ -1106,6 +1106,13 @@ message UpdateResult {
     bytes answer = 3;
     string error_message = 4;
   }
+
+  // The application's type of the error the update failed or was refused
+  // with, such as the thrown exception's class, when result is
+  // error_message. The engine gives it to the caller as
+  // UpdateWorkflowResponse.failure.failure_type. Empty when the worker names
+  // none.
+  string error_type = 5;
 }
 
 // UpdateResultType indicates the type of update result.
