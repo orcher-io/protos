@@ -878,7 +878,8 @@ message StartChildWorkflowCommandAttributes {
 // differ in what they allow once the previous execution has closed. An
 // execution that is being retried, or that restarted fresh, is still open.
 enum WorkflowIdReusePolicy {
-  // The server default, ALLOW_DUPLICATE.
+  // The server default, REJECT_DUPLICATE: an id is started only once. Older
+  // engines used ALLOW_DUPLICATE.
   WORKFLOW_ID_REUSE_POLICY_UNSPECIFIED = 0;
   // Start once the previous execution has closed, however it closed.
   WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE = 1;
