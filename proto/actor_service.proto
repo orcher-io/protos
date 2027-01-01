@@ -178,6 +178,12 @@ message CompleteActorOperationRequest {
 
   // How long the operation ran, in milliseconds.
   uint64 duration_ms = 8;
+
+  // The type of the error the operation failed with, if status is ERROR:
+  // the application's own name for it, such as the thrown exception's
+  // class. The engine passes it, with error_message and error_code, to the
+  // caller unchanged. Empty when the worker names none.
+  string error_type = 9;
 }
 
 // CompleteActorOperationResponse acknowledges the outcome.
@@ -413,6 +419,14 @@ message InvokeOperationResponse {
 
   // How long the operation ran, in milliseconds.
   uint64 duration_ms = 6;
+
+  // The type of the error the operation failed with, as the worker named it
+  // (CompleteActorOperationRequest.error_type), if status is ERROR. A
+  // worker's error_message and error_code reach the caller unchanged too.
+  // Empty for the engine's own failures (such as error_code NO_HANDLER or
+  // TIMEOUT), for a worker that names none, and from engines before the
+  // field: callers then go by error_code.
+  string error_type = 7;
 }
 
 // ============================================================================
