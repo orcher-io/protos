@@ -142,3 +142,17 @@ fn wire_metrics_round_trip() {
     assert!(empty.methods.is_empty());
     assert_eq!(empty.work, None);
 }
+
+/// A connection that names no queue check leaves it to the host's default,
+/// which is on; one that names it carries false as well as true.
+#[test]
+fn the_queue_check_is_unset_unless_named() {
+    let unset = host::ConnectOptions::default();
+    assert_eq!(unset.task_queue_check, None);
+    let off = host::ConnectOptions {
+        task_queue_check: Some(false),
+        ..Default::default()
+    };
+    let decoded = host::ConnectOptions::decode(off.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.task_queue_check, Some(false));
+}

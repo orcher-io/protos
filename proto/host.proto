@@ -356,6 +356,13 @@ message ConnectOptions {
   // Compresses or encrypts every payload before it leaves the worker or
   // client, and opens it on the way back.
   PayloadSeal payload_seal = 8;
+
+  // After a workflow is started, ask the engine whether a worker polls its
+  // queue (DescribeTaskQueue), and log a warning if none has lately. Asked
+  // once per namespace and queue for a connection, beside the start, so a
+  // start never waits on it or fails because of it. Unset means on; false
+  // turns it off.
+  optional bool task_queue_check = 9;
 }
 
 // Tls configures TLS for the connection to the engine.
