@@ -757,13 +757,13 @@ message TaskQueuePoller {
   // that records a kind this version doesn't know.
   TaskQueuePollerKind kind = 1;
 
-  // The process, as its polls name it (worker_instance_id). Empty for a
-  // worker that names no organization and so serves every organization's
-  // runs: it is the operator's.
+  // The process, as its polls name it (worker_instance_id). Empty when the
+  // caller has an organization and the worker names none, so serves every
+  // organization's runs: it is the operator's.
   string worker_instance_id = 2;
 
-  // The identity its polls carry. Empty, as worker_instance_id, for a worker
-  // that serves every organization.
+  // The identity its polls carry. Empty when worker_instance_id is, for the
+  // same reason.
   string identity = 3;
 
   // When it was last seen polling, or with a poll open.
