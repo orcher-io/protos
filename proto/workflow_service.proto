@@ -164,7 +164,8 @@ message StartWorkflowRequest {
   ScheduleConfig schedule_config = 15;
 
   // Optional: What to do when workflow_id is already in use in this
-  // namespace. Unset means ALLOW_DUPLICATE.
+  // namespace. Unset means REJECT_DUPLICATE: an id is started only once.
+  // Older engines took unset as ALLOW_DUPLICATE.
   WorkflowIdReusePolicy workflow_id_reuse_policy = 16;
 
   // Optional: Dispatch priority of the run; higher first. Its activations

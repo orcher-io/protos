@@ -184,7 +184,8 @@ message RetryPolicy {
 // An id whose run is still open is refused under every policy but
 // TERMINATE_IF_RUNNING.
 enum IdReusePolicy {
-  // The engine's default, ALLOW_DUPLICATE.
+  // The engine's default, REJECT_DUPLICATE: an id is started only once.
+  // Older engines used ALLOW_DUPLICATE.
   ID_REUSE_POLICY_UNSPECIFIED = 0;
   // Start once the previous run has closed, however it closed.
   ID_REUSE_POLICY_ALLOW_DUPLICATE = 1;
