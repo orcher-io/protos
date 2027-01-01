@@ -41,7 +41,15 @@ service ActorService {
   rpc InvokeOperation(InvokeOperationRequest) returns (InvokeOperationResponse);
 
   // Service -> Server: RegisterHandlers declares the actor handlers a service
-  // provides. Services call it on startup.
+  // provides. Services call it on startup. An actor name is one actor across
+  // the namespace, whichever service serves it. A registration that gives an
+  // operation another mode (exclusive or shared) than a live registration of
+  // that actor in the namespace gives it is refused with FAILED_PRECONDITION,
+  // naming the other service when the caller may see it. That refusal, here
+  // and on a worker session's hello, carries the metadata
+  // `x-orcher-refused: actor-handlers`: a worker should not retry it, as the
+  // same handlers are refused again. See RegisterHandlersResponse.warnings
+  // for what is accepted with a warning.
   rpc RegisterHandlers(RegisterHandlersRequest) returns (RegisterHandlersResponse);
 
   // Service -> Server: Heartbeat keeps a handler registration alive.
@@ -486,6 +494,35 @@ message RegisterHandlersResponse {
 
   // Error message, if not successful.
   string error_message = 4;
+
+  // What the engine noticed about the registration that is allowed but
+  // likely a mistake, such as another live service serving the same actor
+  // name in the namespace with none of the same operations. The handlers are
+  // registered all the same. A worker should log each at warning level.
+  repeated RegistrationWarning warnings = 5;
+}
+
+// RegistrationWarning is one thing the engine noticed about a registration
+// of actor handlers that it accepted.
+message RegistrationWarning {
+  // A stable code for the kind of warning, for programs to match on. Today
+  // only "ACTOR_NAME_SHARED": another live service serves this actor name in
+  // the namespace with none of the same operations, so the two are likely
+  // different programs sharing one actor, with one state per key. New codes
+  // may be added; treat an unknown one as a warning to log.
+  string code = 1;
+
+  // What was noticed, for people to read.
+  string message = 2;
+
+  // The actor name it is about.
+  string actor_name = 3;
+
+  // The other live service's id. Empty when the caller may not see it: a
+  // service of the operator, which names no organization, is not named to a
+  // caller of an organization. A registration gets at most one warning per
+  // actor name, however many services there are.
+  string other_service_id = 4;
 }
 
 // ============================================================================

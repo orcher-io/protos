@@ -116,6 +116,50 @@ fn a_registration_can_name_its_heartbeat_interval() {
     );
 }
 
+/// A registration's answer, and a session's, carry the warnings the engine
+/// accepted it with; an older engine's answer decodes with none.
+#[test]
+fn a_registration_answer_carries_its_warnings() {
+    let warning = api::RegistrationWarning {
+        code: "ACTOR_NAME_SHARED".into(),
+        message: "another live service serves \"account\" with none of the same operations".into(),
+        actor_name: "account".into(),
+        other_service_id: "ledger".into(),
+    };
+    let answer = api::RegisterHandlersResponse {
+        success: true,
+        registration_id: "reg-1".into(),
+        handlers_registered: 2,
+        warnings: vec![warning.clone()],
+        ..Default::default()
+    };
+    assert_eq!(
+        api::RegisterHandlersResponse::decode(answer.encode_to_vec().as_slice()).unwrap(),
+        answer
+    );
+    let accepted = api::SessionAccepted {
+        session_id: "s-1".into(),
+        actor_warnings: vec![warning],
+        ..Default::default()
+    };
+    assert_eq!(
+        api::SessionAccepted::decode(accepted.encode_to_vec().as_slice()).unwrap(),
+        accepted
+    );
+
+    let older = api::RegisterHandlersResponse {
+        success: true,
+        registration_id: "reg-1".into(),
+        ..Default::default()
+    };
+    assert!(
+        api::RegisterHandlersResponse::decode(older.encode_to_vec().as_slice())
+            .unwrap()
+            .warnings
+            .is_empty()
+    );
+}
+
 /// A failed operation's error type survives from the worker's completion to
 /// the caller's answer, and an older message decodes with none.
 #[test]

@@ -408,6 +408,12 @@ message SessionAccepted {
   // The session protocol version the engine speaks on this session: the
   // worker's own, or lower.
   uint32 session_version = 5;
+
+  // What the engine noticed about the session's actor handlers that it
+  // accepted but that is likely a mistake, as in
+  // RegisterHandlersResponse.warnings. A worker should log each at warning
+  // level.
+  repeated RegistrationWarning actor_warnings = 6;
 }
 
 // SessionReply answers a worker message that set request_id.
