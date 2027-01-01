@@ -315,7 +315,7 @@ message PollWorkflowExecutionResponse {
   // Previous execution ID, for an execution that restarted fresh.
   string previous_execution_id = 5;
 
-  // Attempt number, counting retries.
+  // Workflow attempt, starting at 1 for the first run and 2 for the first workflow-level retry.
   int32 attempt = 6;
 
   // The execution journal up to this point. The service replays these
