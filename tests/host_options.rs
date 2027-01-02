@@ -156,3 +156,15 @@ fn the_queue_check_is_unset_unless_named() {
     let decoded = host::ConnectOptions::decode(off.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded.task_queue_check, Some(false));
 }
+
+/// A token file travels as its path, beside or instead of a fixed key.
+#[test]
+fn an_api_key_file_travels_as_its_path() {
+    let options = host::ConnectOptions {
+        api_key_file: "/var/run/secrets/orcher/token".to_string(),
+        ..Default::default()
+    };
+    let decoded = host::ConnectOptions::decode(options.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.api_key_file, "/var/run/secrets/orcher/token");
+    assert!(decoded.api_key.is_empty());
+}

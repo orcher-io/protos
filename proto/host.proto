@@ -363,6 +363,12 @@ message ConnectOptions {
   // start never waits on it or fails because of it. Unset means on; false
   // turns it off.
   optional bool task_queue_check = 9;
+
+  // A file holding the bearer token, read at start and again when it
+  // changes, before the token expires and when the engine refuses it, as
+  // Kubernetes and Vault hand out short-lived tokens. One line of at most
+  // 16 KB; whitespace around it is trimmed. Set this or api_key, not both.
+  string api_key_file = 10;
 }
 
 // Tls configures TLS for the connection to the engine.
