@@ -156,3 +156,46 @@ fn the_queue_check_is_unset_unless_named() {
     let decoded = host::ConnectOptions::decode(off.encode_to_vec().as_slice()).unwrap();
     assert_eq!(decoded.task_queue_check, Some(false));
 }
+
+/// A token file travels as its path, in place of a fixed key.
+#[test]
+fn an_api_key_file_travels_as_its_path() {
+    let options = host::ConnectOptions {
+        api_key_file: "/var/run/secrets/orcher/token".to_string(),
+        ..Default::default()
+    };
+    let decoded = host::ConnectOptions::decode(options.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.api_key_file, "/var/run/secrets/orcher/token");
+    assert!(decoded.api_key.is_empty());
+}
+
+/// A token from the SDK's function: core asks by the function's name, and
+/// the SDK answers the request with a token and its expiry, or an error.
+#[test]
+fn a_token_request_is_answered_by_its_id() {
+    let options = host::ConnectOptions {
+        api_key_provider: "vault".to_string(),
+        ..Default::default()
+    };
+    let decoded = host::ConnectOptions::decode(options.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(decoded.api_key_provider, "vault");
+
+    let request = host::ApiKeyRequest {
+        provider: "vault".to_string(),
+        request_id: 7,
+    };
+    let request = host::ApiKeyRequest::decode(request.encode_to_vec().as_slice()).unwrap();
+    let answer = host::ApiKeyAnswer {
+        request_id: request.request_id,
+        token: "t".to_string(),
+        expires_at: Some(prost_types::Timestamp {
+            seconds: 1_800_000_000,
+            nanos: 0,
+        }),
+        ..Default::default()
+    };
+    let answer = host::ApiKeyAnswer::decode(answer.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(answer.request_id, 7);
+    assert_eq!(answer.expires_at.unwrap().seconds, 1_800_000_000);
+    assert!(answer.error.is_empty());
+}
