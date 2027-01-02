@@ -157,7 +157,7 @@ fn the_queue_check_is_unset_unless_named() {
     assert_eq!(decoded.task_queue_check, Some(false));
 }
 
-/// A token file travels as its path, beside or instead of a fixed key.
+/// A token file travels as its path, in place of a fixed key.
 #[test]
 fn an_api_key_file_travels_as_its_path() {
     let options = host::ConnectOptions {
