@@ -367,8 +367,39 @@ message ConnectOptions {
   // A file holding the bearer token, read at start and again when it
   // changes, before the token expires and when the engine refuses it, as
   // Kubernetes and Vault hand out short-lived tokens. One line of at most
-  // 16 KB; whitespace around it is trimmed. Set this or api_key, not both.
+  // 16 KB; whitespace around it is trimmed. Set one of api_key,
+  // api_key_file and api_key_provider.
   string api_key_file = 10;
+
+  // Tokens come from a function in the language SDK: the name the SDK gave
+  // it, carried on each ApiKeyRequest core asks it with. Core asks before
+  // the token expires and when the engine refuses it, never twice at once
+  // for one connection, and gives each request 10 seconds.
+  string api_key_provider = 11;
+}
+
+// ApiKeyRequest asks the language SDK for a token from its function named
+// provider (ConnectOptions.api_key_provider). The SDK answers it with an
+// ApiKeyAnswer naming request_id.
+message ApiKeyRequest {
+  string provider = 1;
+  uint64 request_id = 2;
+}
+
+// ApiKeyAnswer is the SDK's answer to an ApiKeyRequest: a token, or why
+// there is none. An answer after the request's 10 seconds is dropped.
+message ApiKeyAnswer {
+  uint64 request_id = 1;
+
+  // Sent as `authorization: Bearer <token>`. At most 16 KB.
+  string token = 2;
+
+  // When the token stops being good, if the function knows.
+  google.protobuf.Timestamp expires_at = 3;
+
+  // Why the function gave no token; the token is ignored when set. Logged
+  // with any token in it redacted, so it should not hold one.
+  string error = 4;
 }
 
 // Tls configures TLS for the connection to the engine.
