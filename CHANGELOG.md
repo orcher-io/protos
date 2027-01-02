@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.47.0](https://github.com/orcher-io/protos/compare/v0.46.0...v0.47.0) (2027-01-02)
+
+
+### Features
+
+* carry the error type of a failed actor operation or update ([#143](https://github.com/orcher-io/protos/issues/143)) ([be36be6](https://github.com/orcher-io/protos/commit/be36be654de4f880148c744667ab6a6aec21eadf))
+* **client:** give a failed update and a failed actor operation their own error codes ([#142](https://github.com/orcher-io/protos/issues/142)) ([576432e](https://github.com/orcher-io/protos/commit/576432e22907dde775131985afcd193a86137f27))
+* **host:** let SDKs renew the API key from a file or a function ([#147](https://github.com/orcher-io/protos/issues/147)) ([28d5487](https://github.com/orcher-io/protos/commit/28d548706713e493ee59d314d31d672d68dd241b))
+* warn about an actor name two services serve differently ([#145](https://github.com/orcher-io/protos/issues/145)) ([28104ce](https://github.com/orcher-io/protos/commit/28104cebab1730152286d36996e9fd8ecea65aec))
+
 ## [0.46.0](https://github.com/orcher-io/protos/compare/v0.45.0...v0.46.0) (2027-01-01)
 
 
