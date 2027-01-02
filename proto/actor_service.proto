@@ -392,7 +392,21 @@ message InvokeOperationRequest {
   // Optional: how long to wait for the result, in milliseconds.
   uint64 timeout_ms = 5;
 
-  // Optional: key that makes the invocation idempotent.
+  // Optional: makes the call run once. While the first call with this key
+  // runs, a repeat waits for it; once it has ended, a repeat gets its answer
+  // (the result or the handler's error) and nothing runs again. Scoped to the
+  // namespace, actor and instance key; kept for the engine's idempotency
+  // window after the call ended (24 hours by default). A call that no worker
+  // took lets its key go, so a repeat runs. At most 256 bytes, no NUL.
+  //
+  // Refused, with the metadata `x-orcher-refused`, and not to be retried
+  // with the same key:
+  // - INVALID_ARGUMENT, `idempotency-key-reused`: the key was used for
+  //   another operation or payload.
+  // - FAILED_PRECONDITION, `outcome-unknown`: the first call was lost with
+  //   its worker or engine and may have run in part.
+  //
+  // Engines up to 0.9 ignore it.
   string idempotency_key = 6;
 
   // Request metadata.

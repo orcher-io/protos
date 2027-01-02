@@ -437,7 +437,9 @@ message InvokeActor {
   bytes payload = 4;
   // How long the operation may take. Unset: the engine's default.
   google.protobuf.Duration operation_timeout = 5;
-  // Deduplicates retried invocations. Empty: none.
+  // Makes the call run once: passed on as
+  // InvokeOperationRequest.idempotency_key, which says what a repeat gets.
+  // Empty: none.
   string idempotency_key = 6;
   // Dispatch priority among operations waiting for workers; higher first.
   uint32 priority = 7;
